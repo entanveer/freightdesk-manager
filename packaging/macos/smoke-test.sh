@@ -46,7 +46,7 @@ trap 'kill $scale $second ${live:-} 2>/dev/null || true' EXIT
 wait_for "the second copy did not start" 'curl -fs http://localhost:24555/health >/dev/null'
 node "$here/smoke-test.mjs" || { cat "$work/data/logs/"*.log; exit 1; }
 
-# Uses the real window like a person would, then draws every page with sample data.
+# Logs in, uses the real window like a person would, then draws every page with sample data.
 . "$here/ui-test.sh"
 "$exe" --screenshot "$shots/pages"
 

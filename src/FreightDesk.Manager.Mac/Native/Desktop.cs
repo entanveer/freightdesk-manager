@@ -14,6 +14,18 @@ internal static class Desktop
         if (OperatingSystem.IsMacOS()) ObjC.Send(App, "setActivationPolicy:", show ? 0 : 1); // regular : accessory
     }
 
+    /// <summary>
+    /// macOS brings an app it opens to the front before the app gets its menus, and then goes on showing the menus of the app
+    /// before it. Only a real change of the app in front helps, so the Dock takes over until the next <see cref="BringToFront"/>.
+    /// </summary>
+    public static void StepBack()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        var docks = ObjC.Send(ObjC.Class("NSRunningApplication"), "runningApplicationsWithBundleIdentifier:", ObjC.Text("com.apple.dock"));
+        var dock = ObjC.Send(docks, "firstObject");
+        if (dock != 0) ObjC.Send(dock, "activateWithOptions:", 0);
+    }
+
     public static void BringToFront()
     {
         if (OperatingSystem.IsMacOS()) ObjC.Send(App, "activateIgnoringOtherApps:", 1);

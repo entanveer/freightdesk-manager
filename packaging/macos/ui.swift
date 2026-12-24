@@ -1,5 +1,5 @@
 // Test helper of ui-test.sh: reads a window the way VoiceOver does, and clicks with the real mouse pointer.
-// ui <pid> windows | texts | press <name> | menus | menu <menu> <item> | icon | icon-menu
+// ui <pid> windows | texts | press <name> | menus | menu <menu> <item> | icon | icon-menu | icon-press <item> | menu-bar
 import AppKit
 import ApplicationServices
 
@@ -92,6 +92,15 @@ case "icon":
 case "icon-menu":
     guard let bar = get(app, "AXExtrasMenuBar"), let icon = list(bar as! AXUIElement, "AXChildren").first else { stop("no menu bar icon") }
     list(icon, "AXChildren").flatMap { list($0, "AXChildren") }.map { text($0, "AXTitle") }.forEach { print($0) }
+case "icon-press":
+    guard let bar = get(app, "AXExtrasMenuBar"), let icon = list(bar as! AXUIElement, "AXChildren").first else { stop("no menu bar icon") }
+    click(icon)
+    usleep(700_000)
+    guard let item = list(icon, "AXChildren").flatMap({ list($0, "AXChildren") }).first(where: { text($0, "AXTitle") == args[3] }) else { stop("no menu item \(args[3])") }
+    click(item)
+case "menu-bar": // whose menus are at the top of the screen
+    let owner = NSWorkspace.shared.menuBarOwningApplication
+    print(owner?.processIdentifier == pid_t(args[1])! ? "ours" : owner?.localizedName ?? "nobody's")
 default:
     stop("unknown: \(what)")
 }

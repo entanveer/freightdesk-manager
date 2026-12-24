@@ -8,6 +8,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FreightDesk.Manager.Mac.Native;
 using FreightDesk.Manager.Tray;
 
@@ -128,6 +129,7 @@ internal sealed class MainWindow : Window
 
     public void Restore()
     {
+        var wasHidden = !IsVisible;
         Desktop.ShowInDock(true);
         Show();
         if (!_styled)
@@ -136,6 +138,18 @@ internal sealed class MainWindow : Window
             Desktop.StyleWindow(this);
         }
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (!wasHidden || !OperatingSystem.IsMacOS())
+        {
+            ComeForward();
+            return;
+        }
+        Desktop.StepBack();
+        DispatcherTimer.RunOnce(ComeForward, TimeSpan.FromMilliseconds(200));
+    }
+
+    private void ComeForward()
+    {
+        if (!IsVisible) return; // closed again in the meantime
         Desktop.BringToFront();
         Activate();
     }
