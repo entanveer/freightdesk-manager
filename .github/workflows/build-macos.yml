@@ -12,12 +12,16 @@ on:
         description: Sign and notarize for customers (needs the Apple secrets)
         type: boolean
         default: false
+      package_run:
+        description: Skip the build and test the package of this earlier run (the number in its address)
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
+    if: ${{ !inputs.package_run }}
     # Intel, because Apple Silicon Macs are often busy. It builds both versions.
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -76,6 +80,7 @@ jobs:
   # Installs and runs the package on real Apple Silicon and Intel Macs.
   smoke:
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.package_run) }}
     strategy:
       fail-fast: false
       matrix:
@@ -87,7 +92,11 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - uses: actions/download-artifact@v8
-        with: { name: mac-package, path: pkg }
+        with:
+          name: mac-package
+          path: pkg
+          run-id: ${{ inputs.package_run || github.run_id }}
+          github-token: ${{ github.token }}
       - run: bash packaging/macos/smoke-test.sh pkg/*.pkg
       - name: App logs
         if: always()

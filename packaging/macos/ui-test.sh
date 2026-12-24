@@ -4,6 +4,47 @@
 # ui <pid> windows | texts | key <letter> | type <text> | press <button> | menus | menu <menu> <item> | icon
 ui() {
   osascript - "$@" <<'S'
+-- Everything a screen reader would read out, one line per element.
+on texts(parent)
+  set out to ""
+  tell application "System Events"
+    repeat with e in (get UI elements of parent)
+      set t to ""
+      try
+        set t to (role of e) & ": "
+      end try
+      try
+        if name of e is not missing value then set t to t & name of e
+      end try
+      try
+        if value of e is not missing value then set t to t & " = " & (value of e as text)
+      end try
+      try
+        if description of e is not missing value then set t to t & " (" & description of e & ")"
+      end try
+      set out to out & t & linefeed
+      if t does not start with "AXMenuBar" then set out to out & my texts(e)
+    end repeat
+  end tell
+  return out
+end texts
+
+on press(parent, wanted)
+  tell application "System Events"
+    repeat with e in (get UI elements of parent)
+      set r to role of e
+      if r is "AXButton" and (name of e is wanted or description of e is wanted) then
+        ignoring application responses
+          click e
+        end ignoring
+        return true
+      end if
+      if r is not "AXMenuBar" and my press(e, wanted) then return true
+    end repeat
+  end tell
+  return false
+end press
+
 on run argv
   set what to item 2 of argv
   tell application "System Events"
@@ -45,31 +86,12 @@ on run argv
       end ignoring
       return
     end if
-    set out to ""
-    repeat with w in windows of p
-      repeat with e in (entire contents of w)
-        try
-          set r to role of e
-          if what is "press" then
-            if r is "AXButton" and (name of e is (item 3 of argv) or description of e is (item 3 of argv)) then
-              ignoring application responses
-                click e
-              end ignoring
-              return "pressed"
-            end if
-          else if r is "AXStaticText" then
-            set t to value of e
-            if t is missing value or t is "" then set t to name of e
-            set out to out & t & linefeed
-          else if r is "AXButton" then
-            set out to out & "[" & name of e & "]" & linefeed
-          end if
-        end try
-      end repeat
-    end repeat
-    if what is "press" then error "no button " & (item 3 of argv)
-    return out
   end tell
+  if what is "press" then
+    if my press(p, item 3 of argv) then return "pressed"
+    error "no button " & (item 3 of argv)
+  end if
+  return my texts(p)
 end run
 S
 }
