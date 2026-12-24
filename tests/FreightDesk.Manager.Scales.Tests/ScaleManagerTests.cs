@@ -41,6 +41,15 @@ public sealed class ScaleManagerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Stopping_twice_is_harmless()
+    {
+        // The host stops the manager, then the service container disposes it again.
+        await _manager.StartAsync(CancellationToken.None);
+        await _manager.DisposeAsync();
+        await _manager.DisposeAsync();
+    }
+
+    [Fact]
     public void First_request_opens_the_port_and_later_requests_are_answered_from_cache()
     {
         OpenAndFeedContinuous(StatusWord(1250, decimals: 2, suppressZeros: true));

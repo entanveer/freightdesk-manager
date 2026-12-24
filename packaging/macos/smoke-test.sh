@@ -59,4 +59,5 @@ wait_for "the restarted part does not answer" 'curl -fs http://localhost:24444/h
 
 sudo installer -pkg "$pkg" -target /
 wait_for "the app does not run after installing over itself" 'running && curl -fs http://localhost:24444/health >/dev/null'
+if grep -hE -A3 "\[(FTL|ERR)\]" "$HOME/Library/Application Support/FreightDesk/"*/logs/*.log; then fail "the logs contain errors"; fi
 echo "== PASSED on macOS $(sw_vers -productVersion) $(uname -m)"

@@ -70,8 +70,8 @@ public sealed class ScaleManager : IScaleService, IAsyncDisposable
     {
         RefreshInventory();
         _lastSignature = Signature(ListScales());
-        _loopCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _loop = Task.Run(() => LoopAsync(_loopCts.Token), CancellationToken.None);
+        var loopCts = _loopCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _loop = Task.Run(() => LoopAsync(loopCts.Token), CancellationToken.None);
         return Task.CompletedTask;
     }
 
@@ -105,11 +105,12 @@ public sealed class ScaleManager : IScaleService, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_loopCts is not null)
+        // Called twice on shutdown: by the host, then by the service container.
+        if (Interlocked.Exchange(ref _loopCts, null) is { } loopCts)
         {
-            await _loopCts.CancelAsync().ConfigureAwait(false);
+            await loopCts.CancelAsync().ConfigureAwait(false);
             if (_loop is not null) await _loop.ConfigureAwait(false);
-            _loopCts.Dispose();
+            loopCts.Dispose();
         }
         foreach (var cts in _detecting.Values) await cts.CancelAsync().ConfigureAwait(false);
 
