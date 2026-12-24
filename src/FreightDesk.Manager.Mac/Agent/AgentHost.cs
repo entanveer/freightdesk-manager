@@ -7,6 +7,7 @@ using FreightDesk.Manager.Protocol;
 using FreightDesk.Manager.Scales;
 using FreightDesk.Manager.Scales.Io;
 using FreightDesk.Manager.Service;
+using Microsoft.Extensions.FileProviders;
 using Serilog;
 using Serilog.Events;
 
@@ -28,10 +29,13 @@ internal static class AgentHost
         var paths = new ManagerPaths(DataRoot);
         paths.EnsureCreated();
 
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
+        // No file watchers: starting one on a Mac first writes out everything the whole disk has pending, which took 25 seconds
+        // right after an install. The settings are looked at every few seconds instead.
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory, Args = ["--hostBuilder:reloadConfigOnChange=false"] });
+        var settings = new PhysicalFileProvider(paths.Config) { UsePollingFileWatcher = true, UseActivePolling = true };
         // Last wins: the defaults shared with Windows, the user's settings.json, FDM_* (development), the command line.
         builder.Configuration.AddJsonStream(typeof(AgentHost).Assembly.GetManifestResourceStream("appsettings.json")!);
-        builder.Configuration.AddJsonFile(paths.SettingsFile, optional: true, reloadOnChange: true);
+        builder.Configuration.AddJsonFile(settings, Path.GetFileName(paths.SettingsFile), optional: true, reloadOnChange: true);
         builder.Configuration.AddEnvironmentVariables("FDM_");
         builder.Configuration.AddCommandLine(args.Where(a => a.Contains('=', StringComparison.Ordinal)).ToArray());
 
@@ -52,8 +56,9 @@ internal static class AgentHost
 
         try
         {
-            Log.Information("FreightDesk Manager {Version} starting on {Os} ({Arch})", V1Handler.AgentVersion, Environment.OSVersion.VersionString,
-                System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture);
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            Log.Information("FreightDesk Manager {Version} starting on {Os} ({Arch}), {Ms:F0} ms after launch", V1Handler.AgentVersion, Environment.OSVersion.VersionString,
+                System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture, (DateTime.Now - me.StartTime).TotalMilliseconds);
             await builder.Build().RunAsync().ConfigureAwait(false);
             return 0;
         }

@@ -1,4 +1,4 @@
-"""Pretends to be a serial scale: sends 12.40 lb five times a second on a new terminal device, whose path goes in argv[1]."""
+"""Pretends to be a serial scale: sends 12.40 lb ten times a second on a new terminal device, whose path goes in argv[1]."""
 import os, pty, sys, time, tty
 
 master, slave = pty.openpty()
@@ -11,4 +11,4 @@ while True:
         os.write(master, b"  12.40 lb\r\n")
     except BlockingIOError:
         pass  # nobody is reading
-    time.sleep(0.2)
+    time.sleep(0.1)

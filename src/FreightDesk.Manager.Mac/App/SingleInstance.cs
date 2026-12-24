@@ -32,7 +32,7 @@ internal static class SingleInstance
     {
         _watcher = new FileSystemWatcher(Folder, "show");
         _watcher.Created += (_, _) => { if (ShowRequested()) show(); };
-        _watcher.EnableRaisingEvents = true;
+        Task.Run(() => _watcher.EnableRaisingEvents = true); // on a Mac this can wait a long time for the disk
     }
 
     public static bool ShowRequested()
