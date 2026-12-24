@@ -3,6 +3,7 @@
 # Unsigned by default (for tests only). For a release set SIGN_APP and SIGN_PKG to the names of the two Developer ID
 # certificates, and API_KEY, API_KEY_ID and API_ISSUER for notarization.
 set -euo pipefail
+umask 022 # everyone on the Mac must be able to read the installed files
 version="$1"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 2.0.6"; exit 1; }
 cd "$(dirname "$0")/../.."
@@ -62,6 +63,9 @@ for arch in arm64 x64; do
   for file in "$app/Contents/MacOS/"*.dylib; do "${sign[@]}" "$file"; done
   "${sign[@]}" --entitlements "$entitlements" "$app"
   codesign --verify --deep --strict --verbose=2 "$app"
+
+  hidden=$(find "$root" ! -perm -044)
+  [ -z "$hidden" ] || { echo "Not readable for other users: $hidden"; exit 1; }
 
   # Always install to /Applications, even when a copy of the app lies somewhere else.
   pkgbuild --analyze --root "$root" "$out/components-$arch.plist"

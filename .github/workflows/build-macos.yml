@@ -8,10 +8,6 @@ on:
         description: Version, for example 2.0.6
         required: true
         default: 2.0.6
-      signed:
-        description: Sign and notarize for customers (needs the Apple secrets)
-        type: boolean
-        default: false
       package_run:
         description: Skip the build and test the package of this earlier run (the number in its address)
 
@@ -32,42 +28,8 @@ jobs:
       - run: dotnet test tests/FreightDesk.Manager.Mac.Tests -c Release --nologo
 
       - name: Build without signing
-        if: ${{ !inputs.signed }}
         env: { VERSION: "${{ inputs.version }}" }
         run: bash packaging/macos/build.sh "$VERSION"
-
-      - name: Build, sign and notarize
-        if: ${{ inputs.signed }}
-        env:
-          VERSION: ${{ inputs.version }}
-          APPLICATION_P12: ${{ secrets.APPLICATION_P12_BASE64 }}
-          APPLICATION_PASSWORD: ${{ secrets.APPLICATION_P12_PASSWORD }}
-          INSTALLER_P12: ${{ secrets.INSTALLER_P12_BASE64 }}
-          INSTALLER_PASSWORD: ${{ secrets.INSTALLER_P12_PASSWORD }}
-          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          umask 077
-          secret="$RUNNER_TEMP/signing"
-          chain="$secret/build.keychain-db"
-          mkdir "$secret"
-          trap 'security delete-keychain "$chain" || true; rm -rf "$secret"' EXIT
-          pass=$(uuidgen)
-          security create-keychain -p "$pass" "$chain"
-          security set-keychain-settings -lut 3600 "$chain"
-          security unlock-keychain -p "$pass" "$chain"
-          printf '%s' "$APPLICATION_P12" | base64 -D > "$secret/app.p12"
-          printf '%s' "$INSTALLER_P12" | base64 -D > "$secret/pkg.p12"
-          security import "$secret/app.p12" -k "$chain" -P "$APPLICATION_PASSWORD" -T /usr/bin/codesign
-          security import "$secret/pkg.p12" -k "$chain" -P "$INSTALLER_PASSWORD" -T /usr/bin/productbuild
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$chain" >/dev/null
-          security list-keychains -d user -s "$chain" login.keychain-db
-          printf '%s' "$API_KEY_P8" > "$secret/key.p8"
-          name() { security find-identity -v "$chain" | grep -o "\"Developer ID $1: [^\"]*\"" | head -1 | tr -d '"'; }
-          export SIGN_APP="$(name Application)" SIGN_PKG="$(name Installer)" API_KEY="$secret/key.p8"
-          [ -n "$SIGN_APP" ] && [ -n "$SIGN_PKG" ] || { echo "A Developer ID certificate is missing"; exit 1; }
-          bash packaging/macos/build.sh "$VERSION"
 
       - uses: actions/upload-artifact@v7
         with:

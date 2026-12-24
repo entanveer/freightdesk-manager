@@ -20,7 +20,7 @@ sudo mkdir -p /Library/FreightDeskOnline/1.0.0/FreightDeskOnline.app
 sudo ln -sfn /Library/FreightDeskOnline/1.0.0/FreightDeskOnline.app /Applications/FreightDeskOnline.app
 
 sudo installer -pkg "$pkg" -target /
-[ -x "$exe" ] || fail "the app was not installed"
+[ -x "$exe" ] || { ls -la /Applications | grep FreightDesk; fail "the app was not installed, or this user may not open it"; }
 [ ! -e /Library/FreightDeskOnline ] && [ ! -L /Applications/FreightDeskOnline.app ] || fail "the old app was not removed"
 [ "$(lipo -archs "$exe")" = "$(uname -m)" ] || fail "installed the wrong build: $(lipo -archs "$exe")"
 codesign --verify --deep --strict "$app" || fail "the signature is broken after installing"

@@ -41,9 +41,9 @@ base64 -w0 application.p12 > application.p12.txt
 
 Repeat for the installer certificate.
 
-## GitHub secrets
+## Signing keys
 
-Repository Settings, Secrets and variables, Actions:
+The keys are encrypted Actions secrets of the **private** repository `freightdesk-manager-signing`, never of this public one. Its only member is the owner: anyone who can change it can sign apps as Eniture LLC.
 
 | Secret | Value |
 |---|---|
@@ -56,11 +56,13 @@ Never commit these files or paste them into a ticket.
 
 ## Making a release
 
-1. In GitHub, open Actions, **FreightDesk Manager for Mac**, Run workflow. Enter the version and tick **Sign and notarize**.
-2. Wait for the build and all four `smoke` jobs to pass. They install the package on Apple Silicon and Intel Macs, print to a captured printer, read a simulated scale, use the real window with clicks, shortcuts and menus, and uninstall. The `screenshots-*` files show the window on each Mac: `live-*` and `scale-*` are the running app, `pages/` is every page with sample data.
-3. Download `mac-package`. It holds the `.pkg` and its SHA-256.
+1. In this repository, open Actions, **FreightDesk Manager for Mac**, Run workflow, and enter the version.
+2. Wait for the build and all four `smoke` jobs to pass. They install the package on Apple Silicon and Intel Macs, start it like a login does, print to a captured printer, read a simulated scale, use the real window with clicks, shortcuts and menus, and uninstall. The `screenshots-*` files show the window on each Mac: `live-*` and `scale-*` are the running app, `pages/` is every page with sample data. GitHub sometimes has no free Apple Silicon Mac and drops that job; re-run it.
+3. In `freightdesk-manager-signing`, run **Sign FreightDesk Manager for Mac** with the version and the full commit id that passed.
+4. Wait for both jobs there. The second one installs the signed package and repeats the test.
+5. Download `mac-package`. It holds the `.pkg` and its SHA-256.
 
-Leave the box unticked for a test build. Customers cannot open an unsigned package normally.
+Packages from this repository are test builds without a signature. Customers cannot open them normally.
 
 ## What the cloud Macs cannot check
 
