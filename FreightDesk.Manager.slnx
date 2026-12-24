@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FreightDesk.Manager.Core/FreightDesk.Manager.Core.csproj" />
+    <Project Path="src/FreightDesk.Manager.Mac/FreightDesk.Manager.Mac.csproj" />
+    <Project Path="src/FreightDesk.Manager.Printing/FreightDesk.Manager.Printing.csproj" />
+    <Project Path="src/FreightDesk.Manager.Protocol/FreightDesk.Manager.Protocol.csproj" />
+    <Project Path="src/FreightDesk.Manager.Scales/FreightDesk.Manager.Scales.csproj" />
+    <Project Path="src/FreightDesk.Manager.Service/FreightDesk.Manager.Service.csproj" />
+    <Project Path="src/FreightDesk.Manager.Tray/FreightDesk.Manager.Tray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FreightDesk.Manager.Core.Tests/FreightDesk.Manager.Core.Tests.csproj" />
+    <Project Path="tests/FreightDesk.Manager.IntegrationTests/FreightDesk.Manager.IntegrationTests.csproj" />
+    <Project Path="tests/FreightDesk.Manager.Mac.Tests/FreightDesk.Manager.Mac.Tests.csproj" />
+    <Project Path="tests/FreightDesk.Manager.Printing.Tests/FreightDesk.Manager.Printing.Tests.csproj" />
+    <Project Path="tests/FreightDesk.Manager.Scales.Tests/FreightDesk.Manager.Scales.Tests.csproj" />
+    <Project Path="tests/FreightDesk.Manager.Tray.Tests/FreightDesk.Manager.Tray.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/FreightDesk.IconGen/FreightDesk.IconGen.csproj" />
+    <Project Path="tools/FreightDesk.ProtocolProbe/FreightDesk.ProtocolProbe.csproj" />
+    <Project Path="tools/FreightDesk.ScaleSim/FreightDesk.ScaleSim.csproj" />
+    <Project Path="tools/FreightDesk.ScaleSimulator/FreightDesk.ScaleSimulator.csproj" />
+  </Folder>
+</Solution>

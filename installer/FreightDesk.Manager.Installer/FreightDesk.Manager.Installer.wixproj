@@ -1,0 +1,22 @@
+﻿<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Per-machine x64 MSI for FreightDesk Manager (plan Â§6). WiX v5: v6+ requires the Open Source
+    Maintenance Fee for commercial use (Q19); moving to v6 only changes the SDK/extension versions.
+    Built by build/build-msi.ps1, which publishes the service and the tray into one folder first and
+    passes it as PublishDir. Output: bin\Release\FreightDeskManager-X.Y.Z-x64.msi.
+  -->
+  <PropertyGroup>
+    <OutputName>FreightDeskManager-$(Version)-x64</OutputName>
+    <OutputPath>$(MSBuildThisFileDirectory)bin\$(Configuration)\</OutputPath>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\publish\app\</PublishDir>
+    <DefineConstants>ProductVersion=$(Version);PublishDir=$(PublishDir)</DefineConstants>
+    <!-- Directory.Build.props turns warnings into errors for C#; ICE warnings stay warnings here. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- ICE43/ICE57: false positives for a perMachine package (ALLUSERS=1 makes ProgramMenuFolder all-users). -->
+    <SuppressIces>ICE61;ICE43;ICE57</SuppressIces>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" />
+  </ItemGroup>
+</Project>

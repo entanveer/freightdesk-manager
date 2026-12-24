@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    FreightDesk Manager for the Mac. One program with two jobs:
+      started with the "agent" switch   the background part FDO pages talk to (launchd keeps it running)
+      started without it             the menu bar icon and window
+    The FDO protocol, print queue, label download and scale engine are the same code as on Windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(ManagerTfm)</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>FreightDesk.Manager.Mac</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>FreightDeskManager</AssemblyName>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FreightDesk.Manager.Core\FreightDesk.Manager.Core.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Protocol\FreightDesk.Manager.Protocol.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Printing\FreightDesk.Manager.Printing.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Scales\FreightDesk.Manager.Scales.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Same source files as the Windows service and tray. -->
+    <Compile Include="..\FreightDesk.Manager.Service\ManagerPaths.cs;..\FreightDesk.Manager.Service\ProtocolEndpoint.cs;..\FreightDesk.Manager.Service\SharedRegistration.cs;..\FreightDesk.Manager.Service\WebSocketServer.cs" LinkBase="Shared\Service" />
+    <Compile Include="..\FreightDesk.Manager.Tray\LogReader.cs;..\FreightDesk.Manager.Tray\LogView.cs;..\FreightDesk.Manager.Tray\ScaleLiveReader.cs;..\FreightDesk.Manager.Tray\StatusModels.cs;..\FreightDesk.Manager.Tray\StatusProbe.cs;..\FreightDesk.Manager.Tray\StatusText.cs;..\FreightDesk.Manager.Tray\TrayLog.cs;..\FreightDesk.Manager.Tray\UpdateChecker.cs" LinkBase="Shared\Tray" />
+    <EmbeddedResource Include="..\FreightDesk.Manager.Service\appsettings.json" LogicalName="appsettings.json" />
+    <EmbeddedResource Include="Assets\menubar.png" LogicalName="menubar.png" />
+    <EmbeddedResource Include="Assets\icon.png" LogicalName="icon.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreightDesk.Manager.Mac.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Starts the background part and opens the window for the person at the screen. Everyone else gets both at login.
+uid=$(/usr/bin/stat -f %u /dev/console)
+user=$(/usr/bin/stat -f %Su /dev/console)
+if [ "$uid" -ge 500 ]; then
+  for job in agent window; do
+    /bin/launchctl enable "gui/$uid/online.freightdesk.manager.$job"
+    # Just after bootout, launchd can still be busy with the old job.
+    for _ in 1 2 3 4 5; do
+      /bin/launchctl bootstrap "gui/$uid" "/Library/LaunchAgents/online.freightdesk.manager.$job.plist" && break
+      sleep 1
+    done
+  done
+  /bin/launchctl asuser "$uid" /usr/bin/sudo -u "$user" /usr/bin/open "/Applications/FreightDesk Manager.app"
+fi
+exit 0

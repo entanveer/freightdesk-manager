@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- net10.0 is for the Mac app; Windows-only classes are marked and stay unused there. -->
+    <TargetFrameworks>$(ManagerTfm);$(ManagerWindowsTfm)</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == '$(ManagerWindowsTfm)'">7.0</SupportedOSPlatformVersion>
+    <RootNamespace>FreightDesk.Manager.Scales</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" />
+    <PackageReference Include="System.Management" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FreightDesk.Manager.Core\FreightDesk.Manager.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreightDesk.Manager.Scales.Tests" />
+  </ItemGroup>
+</Project>

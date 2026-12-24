@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(ManagerTfm)</TargetFramework>
+    <RootNamespace>FreightDesk.Manager.Protocol</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FreightDesk.Manager.Core\FreightDesk.Manager.Core.csproj" />
+  </ItemGroup>
+</Project>

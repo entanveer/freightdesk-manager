@@ -1,0 +1,229 @@
+﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!--
+    UpgradeCode is permanent: never change it, or upgrades stop working (plan §6).
+    Version is SemVer major.minor.patch because MSI compares three fields only.
+  -->
+  <Package Name="FreightDesk Manager"
+           Manufacturer="Eniture Technology"
+           Version="$(ProductVersion)"
+           UpgradeCode="EB04A28B-5616-4AF3-9142-22D0D4B78537"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="FreightDesk Manager $(ProductVersion)" Manufacturer="Eniture Technology" />
+
+    <!-- Our own upgrades: old version is removed before the new one installs; downgrades are refused. -->
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <!--
+      2025 "FreightDesk Print Manager" 1.0.0 (Visual Studio Installer Project, plan M0-3):
+      UpgradeCode {C361B376-9962-4C12-B527-CBAD06D74A67}. Listing it here makes RemoveExistingProducts
+      uninstall it as part of our install, which also runs its own InstallUtil uninstall of the service.
+    -->
+    <Upgrade Id="C361B376-9962-4C12-B527-CBAD06D74A67">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Maximum="255.255.0" IncludeMaximum="no"
+                      Property="LEGACY_PRINT_MANAGER_FOUND" MigrateFeatures="no" />
+    </Upgrade>
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Launch Condition="VersionNT64" Message="[ProductName] requires 64-bit Windows 10 or later." />
+
+    <Icon Id="FreightDesk.ico" SourceFile="$(sys.SOURCEFILEDIR)..\..\src\FreightDesk.Manager.Tray\Assets\freightdesk.ico" />
+    <Property Id="ARPPRODUCTICON" Value="FreightDesk.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://freightdesk.online" />
+    <Property Id="ARPCOMMENTS" Value="Silent label printing and serial scale reading for FreightDesk Online." />
+    <!-- Never ask for a reboot to replace files: the service is stopped first. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="FreightDesk">
+        <Directory Id="INSTALLFOLDER" Name="Manager" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DataCompanyFolder" Name="FreightDesk">
+        <Directory Id="DATAFOLDER" Name="Manager">
+          <Directory Id="ConfigFolder" Name="config" />
+          <Directory Id="LogsFolder" Name="logs" />
+          <Directory Id="SpoolFolder" Name="spool" />
+          <Directory Id="UpdatesFolder" Name="updates" />
+          <Directory Id="StateFolder" Name="state" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="FreightDesk Manager" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="ServiceFiles" />
+      <ComponentRef Id="ServiceExe" />
+      <ComponentRef Id="TrayExe" />
+      <ComponentRef Id="EventLogSource" />
+      <ComponentGroupRef Id="DataFolders" />
+    </Feature>
+  </Package>
+
+  <!-- ===================================================================== binaries -->
+  <Fragment>
+    <ComponentGroup Id="ServiceFiles" Directory="INSTALLFOLDER">
+      <!--
+        Self-contained publish output of the service and the tray, merged into one folder by build-msi.ps1
+        (runtime, pdfium.dll, appsettings.json). The two exes get their own components below.
+      -->
+      <Files Include="$(PublishDir)**">
+        <Exclude Files="$(PublishDir)FreightDesk.Manager.Service.exe" />
+        <Exclude Files="$(PublishDir)FreightDesk.Manager.Tray.exe" />
+        <Exclude Files="$(PublishDir)**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="ServiceExe" Directory="INSTALLFOLDER">
+      <File Id="ServiceExeFile" Source="$(PublishDir)FreightDesk.Manager.Service.exe" KeyPath="yes" />
+
+      <ServiceInstall Id="ManagerService"
+                      Name="FreightDeskManager"
+                      DisplayName="FreightDesk Manager"
+                      Description="Prints FreightDesk Online labels silently and reads serial weight scales for FreightDesk Online pages (ws://localhost:24444)."
+                      Type="ownProcess"
+                      Start="auto"
+                      Account="LocalSystem"
+                      ErrorControl="normal"
+                      Vital="yes">
+        <!--
+          Recovery (plan §7): restart after 10 s, three times; reset the count after a day. A crash or the
+          watchdog's FailFast counts as a failure. (MSI's own ServiceConfig, needed for "failure flag", is
+          documented as unreliable, so it is not used.)
+        -->
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="10"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
+
+      <ServiceControl Id="ManagerServiceControl" Name="FreightDeskManager"
+                      Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+
+      <!--
+        Earlier agents that would hold port 24444 (plan §6 legacy migration). Missing services are ignored.
+        - FreightDeskOnlinePrintService: the 2025 MSI's service (name read from its installer class, M0-3)
+        - FreightDesk_Service: the 2023 Python-era wrapper
+        - FreightDeskPrintManager: Electron 1.0.0 installed as a service with NSSM
+      -->
+      <ServiceControl Id="Legacy2025Service" Name="FreightDeskOnlinePrintService" Stop="install" Remove="install" Wait="yes" />
+      <ServiceControl Id="LegacyPythonService" Name="FreightDesk_Service" Stop="install" Remove="install" Wait="yes" />
+      <ServiceControl Id="LegacyElectronService" Name="FreightDeskPrintManager" Stop="install" Remove="install" Wait="yes" />
+
+
+      <RegistryKey Root="HKLM" Key="SOFTWARE\FreightDesk\Manager">
+        <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" />
+        <RegistryValue Name="Version" Type="string" Value="[ProductVersion]" />
+      </RegistryKey>
+    </Component>
+  </Fragment>
+
+  <!-- ===================================================================== tray -->
+  <Fragment>
+    <!--
+      Per-user tray (plan §2.2, §7 item 3). The service runs in Session 0 and cannot show an icon, so every
+      interactive user gets the tray from the all-users Run value at logon, started hidden in the notification area.
+      The Start-menu shortcut (no arguments) opens the status window.
+    -->
+    <Component Id="TrayExe" Directory="INSTALLFOLDER">
+      <File Id="TrayExeFile" Source="$(PublishDir)FreightDesk.Manager.Tray.exe" KeyPath="yes">
+        <Shortcut Id="TrayStartMenuShortcut" Directory="ProgramMenuFolder" Name="FreightDesk Manager"
+                  Description="Status of FreightDesk Manager label printing and scales"
+                  WorkingDirectory="INSTALLFOLDER" Icon="FreightDesk.ico" Advertise="no" />
+      </File>
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="FreightDesk Manager"
+                     Type="string" Value="&quot;[#TrayExeFile]&quot; --background" />
+    </Component>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <!--
+      Upgrade, repair and uninstall: ask running trays to close (WM_CLOSE to their windows; the tray exits on
+      it), then terminate whatever is left, so the exe is never in use and no reboot is needed. Closing the
+      tray never touches the service.
+    -->
+    <util:CloseApplication Id="CloseTray" Target="FreightDesk.Manager.Tray.exe" Description="FreightDesk Manager tray"
+                           CloseMessage="yes" ElevatedCloseMessage="yes" RebootPrompt="no" TerminateProcess="0" />
+
+    <!--
+      Start the tray for the installing user once the install has committed (after InstallFinalize, so
+      every file is in place). It must run as that user, not SYSTEM and not elevated:
+      - It is an immediate EXE action in InstallExecuteSequence, so it also runs with /qb and /qn, and runs
+        with the installing user's token (immediate actions are impersonated), never as LocalSystem.
+      - The exe is handed to explorer.exe, which passes it to the user's running shell, so the tray starts
+        at the shell's normal (non-elevated) integrity even though the install itself is elevated.
+      - Skipped when the installing account is LocalSystem (SCCM/Intune system deployments) and on
+        uninstall. Those users get the tray from the Run value at their next logon.
+      - LAUNCHTRAY=0 on the msiexec command line turns it off.
+      Without arguments the tray opens its window; a tray that is already running just comes forward.
+    -->
+    <Property Id="LAUNCHTRAY" Value="1" Secure="yes" />
+    <CustomAction Id="LaunchTray" Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[WindowsFolder]explorer.exe&quot; &quot;[#TrayExeFile]&quot;"
+                  Execute="immediate" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="LaunchTray" After="InstallFinalize"
+              Condition="LAUNCHTRAY = &quot;1&quot; AND NOT (REMOVE ~= &quot;ALL&quot;) AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+    </InstallExecuteSequence>
+  </Fragment>
+
+  <!-- ===================================================================== ProgramData -->
+  <Fragment>
+    <!--
+      %ProgramData%\FreightDesk\Manager (plan §2.6): SYSTEM and Administrators only, inheritance cut so
+      standard users cannot read spooled labels or swap a downloaded update. config\ is also readable by
+      Users. On uninstall (not on upgrade) logs, spool, updates and state are deleted; config is kept (Q20).
+    -->
+    <!--
+      Event Log source for Warning+ entries (plan 3.3), in its own component with a fixed GUID (2.0.3).
+      It used to sit in ServiceExe, so a major upgrade removed and re-registered it with the exe, which could
+      show a "files in use" prompt while Event Viewer was open. Now the registration stays put across upgrades.
+    -->
+    <Component Id="EventLogSource" Directory="INSTALLFOLDER" Guid="3F6A2D8E-71C4-4B95-A0E2-9D5C1B7F4E62">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\FreightDesk\Manager" Name="EventSource" Type="string" Value="FreightDesk Manager" KeyPath="yes" />
+      <util:EventSource Name="FreightDesk Manager" Log="Application"
+                        EventMessageFile="%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll" />
+    </Component>
+    <ComponentGroup Id="DataFolders">
+      <Component Id="DataFolderAcl" Directory="DATAFOLDER" Guid="DA9C5781-8703-4E20-A972-C4A17A6119A5" KeyPath="yes">
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
+        </CreateFolder>
+        <util:RemoveFolderEx On="uninstall" Property="FDM_REMOVE_LOGS" />
+        <util:RemoveFolderEx On="uninstall" Property="FDM_REMOVE_SPOOL" />
+        <util:RemoveFolderEx On="uninstall" Property="FDM_REMOVE_UPDATES" />
+        <util:RemoveFolderEx On="uninstall" Property="FDM_REMOVE_STATE" />
+      </Component>
+      <Component Id="ConfigFolderAcl" Directory="ConfigFolder" Guid="AC620549-EE50-4DAC-A068-44E560202B16" KeyPath="yes">
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)" />
+        </CreateFolder>
+      </Component>
+      <!-- logs\ readable (not writable) by Users, so the tray's Logs tab can show the service log. -->
+      <Component Id="LogsFolderAcl" Directory="LogsFolder" Guid="5B0E3C2A-8E61-4F0B-9C1D-2A7F4E6B9D31" KeyPath="yes">
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)" />
+        </CreateFolder>
+      </Component>
+    </ComponentGroup>
+
+    <!-- Paths for RemoveFolderEx, set only for a real uninstall, so upgrades keep the logs. -->
+    <SetProperty Id="FDM_REMOVE_LOGS" Value="[CommonAppDataFolder]FreightDesk\Manager\logs" After="LaunchConditions" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    <SetProperty Id="FDM_REMOVE_SPOOL" Value="[CommonAppDataFolder]FreightDesk\Manager\spool" After="LaunchConditions" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    <SetProperty Id="FDM_REMOVE_UPDATES" Value="[CommonAppDataFolder]FreightDesk\Manager\updates" After="LaunchConditions" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    <SetProperty Id="FDM_REMOVE_STATE" Value="[CommonAppDataFolder]FreightDesk\Manager\state" After="LaunchConditions" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+  </Fragment>
+</Wix>

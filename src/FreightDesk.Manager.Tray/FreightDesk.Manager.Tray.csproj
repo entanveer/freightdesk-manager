@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Per-user tray companion (plan §2.2): notification-area icon and status window. Runs as the logged-on
+    user (asInvoker), started hidden by the HKLM Run value at logon and with its window at the end of an install.
+    It only observes the service; it never stops it and never holds port 24444.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(ManagerWindowsTfm)</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>FreightDesk.Manager.Tray</RootNamespace>
+    <AssemblyName>FreightDesk.Manager.Tray</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- Publish (build-msi.ps1): -p:SelfContained=true, into the same install folder as the service (plan §2.3). -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\freightdesk.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\freightdesk.ico" LogicalName="FreightDesk.Manager.Tray.freightdesk.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FreightDesk.Manager.Core\FreightDesk.Manager.Core.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Printing\FreightDesk.Manager.Printing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreightDesk.Manager.Tray.Tests" />
+  </ItemGroup>
+</Project>

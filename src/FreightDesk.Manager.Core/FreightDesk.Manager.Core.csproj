@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(ManagerTfm)</TargetFramework>
+    <RootNamespace>FreightDesk.Manager.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreightDesk.Manager.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>online.freightdesk.manager.agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Applications/FreightDesk Manager.app/Contents/MacOS/FreightDeskManager</string>
+    <string>--agent</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>AssociatedBundleIdentifiers</key><string>online.freightdesk.manager</string>
+</dict>
+</plist>

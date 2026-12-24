@@ -1,0 +1,13 @@
+#!/bin/bash
+# Stops a running copy and removes the 2023 Intel app, which uses the same port. Runs as root.
+uid=$(/usr/bin/stat -f %u /dev/console)
+for job in agent window; do
+  /bin/launchctl bootout "gui/$uid/online.freightdesk.manager.$job" 2>/dev/null
+done
+/usr/bin/pkill -x FreightDeskManager
+/usr/bin/pkill -x FreightDeskOnline
+/usr/bin/pkill -x freightdesk_printing
+[ -L /Applications/FreightDeskOnline.app ] && /bin/rm -f /Applications/FreightDeskOnline.app
+/bin/rm -rf /Library/FreightDeskOnline "/Applications/FreightDesk Manager.app"
+/usr/sbin/pkgutil --forget org.FreightDeskOnline.1.0.0 >/dev/null 2>&1
+exit 0

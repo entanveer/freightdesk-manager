@@ -1,0 +1,23 @@
+﻿<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- Version comes from CI (-p:Version=X.Y.Z). MSI compares three fields only (plan §6). -->
+    <Version Condition="'$(Version)' == ''">2.0.5</Version>
+    <Company>Eniture Technology</Company>
+    <Product>FreightDesk Manager</Product>
+    <Copyright>Copyright © Eniture Technology</Copyright>
+    <NeutralLanguage>en-US</NeutralLanguage>
+
+    <!-- Windows-only product (plan §2.3). -->
+    <ManagerTfm>net10.0</ManagerTfm>
+    <ManagerWindowsTfm>net10.0-windows</ManagerWindowsTfm>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.EndsWith('-windows'))">10.0.19041.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+</Project>

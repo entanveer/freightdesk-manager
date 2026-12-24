@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Regenerates src/FreightDesk.Manager.Tray/Assets/freightdesk.ico (16/32/48/256 px). Only needed when the
+    artwork changes; the .ico is committed. The command line is in the README ("Tray icon").
+    System.Drawing comes from the Windows Desktop framework.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(ManagerWindowsTfm)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+</Project>

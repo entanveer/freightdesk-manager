@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(ManagerWindowsTfm)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FreightDesk.Manager.Service</RootNamespace>
+    <AssemblyName>FreightDesk.Manager.Service</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- Publish (CI): -p:SelfContained=true; no single-file for the service (plan §2.3). -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Sinks.EventLog" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FreightDesk.Manager.Core\FreightDesk.Manager.Core.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Protocol\FreightDesk.Manager.Protocol.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Printing\FreightDesk.Manager.Printing.csproj" />
+    <ProjectReference Include="..\FreightDesk.Manager.Scales\FreightDesk.Manager.Scales.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreightDesk.Manager.IntegrationTests" />
+  </ItemGroup>
+</Project>

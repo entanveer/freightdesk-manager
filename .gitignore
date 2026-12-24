@@ -1,0 +1,42 @@
+# .NET build output
+bin/
+obj/
+publish/
+artifacts/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Repo-local .NET SDK (installed by build/bootstrap-sdk.ps1)
+.dotnet/
+
+# Installers and signing material: never commit
+*.msi
+*.exe
+*.pfx
+*.snk
+*.p12
+*.p8
+*.key
+*.csr
+*.cer
+
+# Scratch / inspection folders from earlier investigations
+.tmp_inspect/
+.claude_out*.txt
+.claude_prompt*.txt
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Not part of the Windows app
+.tmp_*/
+.tmp_*
+.agents/
+.claude/
+laravel/
+

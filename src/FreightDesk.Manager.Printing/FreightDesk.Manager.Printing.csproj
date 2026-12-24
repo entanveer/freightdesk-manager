@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- net10.0 is for the Mac app; Windows-only classes are marked and stay unused there. -->
+    <TargetFrameworks>$(ManagerTfm);$(ManagerWindowsTfm)</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == '$(ManagerWindowsTfm)'">7.0</SupportedOSPlatformVersion>
+    <RootNamespace>FreightDesk.Manager.Printing</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <!-- Native pdfium.dll (BSD/Apache); P/Invoked directly (plan §2.5, §3.6.3 option A). -->
+    <PackageReference Include="bblanchon.PDFium.Win32" Condition="'$(TargetFramework)' == '$(ManagerWindowsTfm)'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FreightDesk.Manager.Core\FreightDesk.Manager.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreightDesk.Manager.Printing.Tests" />
+  </ItemGroup>
+</Project>
