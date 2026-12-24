@@ -319,13 +319,14 @@ internal static class Ui
     }
 }
 
-/// <summary>A message with one or two buttons: the Mac's own alert, or a plain window on a developer PC.</summary>
+/// <summary>A message with one or two buttons: the Mac's own alert, or a plain window when alerts are not ready and on a developer PC.</summary>
 internal static class Dialog
 {
     /// <summary>Returns true for the first button.</summary>
     public static async Task<bool> ShowAsync(Window? owner, string heading, string text, string ok = "OK", string? cancel = null, bool warning = false)
     {
-        if (OperatingSystem.IsMacOS()) return Desktop.Alert(heading, text, warning, cancel is null ? [ok] : [ok, cancel]) == 0;
+        if (Desktop.AlertsReady) return Desktop.Alert(heading, text, warning, cancel is null ? [ok] : [ok, cancel]) == 0;
+        if (OperatingSystem.IsMacOS()) TrayLog.Info("macOS's icon service has not answered yet; showing a plain message");
 
         var done = new TaskCompletionSource<bool>();
         var w = new Window { Title = AppInfo.ProductName, Width = 420, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen };

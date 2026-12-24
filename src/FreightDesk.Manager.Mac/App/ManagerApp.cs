@@ -67,6 +67,7 @@ internal sealed class ManagerApp : Application
             _window.AllowClose = true;
         };
         Ui.Animate = !Desktop.ReduceMotion;
+        Desktop.PrepareAlerts();
         _window = new MainWindow();
         _window.RefreshRequested += () => _ = RefreshAsync(true);
         _window.CheckForUpdatesRequested += () => _ = CheckForUpdatesAsync(true);

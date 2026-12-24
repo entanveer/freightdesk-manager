@@ -11,13 +11,7 @@ internal static class Desktop
     /// <summary>The Dock icon and the menus at the top of the screen are there only while the window is open.</summary>
     public static void ShowInDock(bool show)
     {
-        if (!OperatingSystem.IsMacOS()) return;
-        if (show && !_iconSet)
-        {
-            _iconSet = true;
-            ObjC.Send(App, "setApplicationIconImage:", Icon.Value);
-        }
-        ObjC.Send(App, "setActivationPolicy:", show ? 0 : 1); // regular : accessory
+        if (OperatingSystem.IsMacOS()) ObjC.Send(App, "setActivationPolicy:", show ? 0 : 1); // regular : accessory
     }
 
     /// <summary>
@@ -66,12 +60,27 @@ internal static class Desktop
 
     public static long WindowNumber(Window w) => OperatingSystem.IsMacOS() ? ObjC.Send(Native(w), "windowNumber") : 0;
 
-    private static bool _iconSet;
+    private static volatile bool _alertsReady;
 
     /// <summary>
-    /// Our own copy. Every alert first looks up the app's icon, and without this one macOS asks its icon service for it: when that
-    /// service is stuck, the window does not answer for more than a minute.
+    /// The first alert waits until macOS's icon service answers. When that service is stuck, the window would not answer for minutes,
+    /// so the wait happens here in the background, and until it is over messages use a plain window.
     /// </summary>
+    public static bool AlertsReady => _alertsReady;
+
+    public static void PrepareAlerts()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        Task.Run(() =>
+        {
+            var pool = ObjC.New("NSAutoreleasePool");
+            ObjC.Send(ObjC.Send(ObjC.Class("NSWorkspace"), "sharedWorkspace"), "iconForFile:", ObjC.Text(Environment.ProcessPath ?? "/"));
+            ObjC.Send(pool, "drain");
+            _alertsReady = true;
+        });
+    }
+
+    /// <summary>Our own copy of the icon for alerts.</summary>
     private static readonly Lazy<nint> Icon = new(() =>
     {
         using var stream = typeof(Desktop).Assembly.GetManifestResourceStream("icon.png")!;
