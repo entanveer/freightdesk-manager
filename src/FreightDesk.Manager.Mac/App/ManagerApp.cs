@@ -45,6 +45,8 @@ internal sealed class ManagerApp : Application
         Resources.MergedDictionaries.Add(Ui.Colors());
         ShowAccent(PlatformSettings?.GetColorValues());
         if (PlatformSettings is not null) PlatformSettings.ColorValuesChanged += (_, colors) => ShowAccent(colors);
+        // Must be set here: right after this, the toolkit would put its own About item there.
+        NativeMenu.SetMenu(this, [Item("About FreightDesk Manager", () => Show(4)), new NativeMenuItemSeparator(), Item("Check for Updates…", () => _ = CheckForUpdatesAsync(true))]);
     }
 
     /// <summary>The accent colour chosen in System Settings, Appearance.</summary>
@@ -73,7 +75,11 @@ internal sealed class ManagerApp : Application
         _window.WeightChanged += ShowWeight;
         _window.Activated += (_, _) => _ = RefreshAsync(false);
 
-        NativeMenu.SetMenu(this, [Item("About FreightDesk Manager", () => Show(4)), new NativeMenuItemSeparator(), Item("Check for Updates…", () => _ = CheckForUpdatesAsync(true))]); // Hide and Quit follow by themselves
+        foreach (var i in NativeMenu.GetMenu(this)!.Items.OfType<NativeMenuItem>()) // the toolkit has added Services, Hide and Quit
+        {
+            if (i.Header == "Quit") i.Header = "Quit FreightDesk Manager";
+            else if (i.Header == "Hide Others") i.Gesture = new KeyGesture(Key.H, KeyModifiers.Meta | KeyModifiers.Alt);
+        }
         NativeMenu.SetMenu(_window, WindowMenus());
 
         _startItem.Click += (_, _) => _ = StartServiceAsync();

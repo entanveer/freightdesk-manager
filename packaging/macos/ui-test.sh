@@ -4,26 +4,20 @@
 # ui <pid> windows | texts | key <letter> | type <text> | press <button> | menus | menu <menu> <item> | icon
 ui() {
   osascript - "$@" <<'S'
--- Everything a screen reader would read out, one line per element.
+-- Everything a screen reader would read out, one line per element. Asks for all children at once, which is much faster.
 on texts(parent)
   set out to ""
   tell application "System Events"
-    repeat with e in (get UI elements of parent)
+    set {roles, names, vals, infos} to {role, name, value, description} of UI elements of parent
+    repeat with i from 1 to count of roles
       set t to ""
-      try
-        set t to (role of e) & ": "
-      end try
-      try
-        if name of e is not missing value then set t to t & name of e
-      end try
-      try
-        if value of e is not missing value then set t to t & " = " & (value of e as text)
-      end try
-      try
-        if description of e is not missing value then set t to t & " (" & description of e & ")"
-      end try
-      set out to out & t & linefeed
-      if t does not start with "AXMenuBar" then set out to out & my texts(e)
+      repeat with x in {item i of names, item i of vals, item i of infos}
+        try
+          if contents of x is not missing value and (contents of x as text) is not "" then set t to t & " | " & (contents of x as text)
+        end try
+      end repeat
+      if item i of roles is not "AXGroup" then set out to out & item i of roles & t & linefeed
+      if item i of roles is not in {"AXMenuBar", "AXStaticText", "AXImage"} then set out to out & my texts(UI element i of parent)
     end repeat
   end tell
   return out
@@ -31,15 +25,15 @@ end texts
 
 on press(parent, wanted)
   tell application "System Events"
-    repeat with e in (get UI elements of parent)
-      set r to role of e
-      if r is "AXButton" and (name of e is wanted or description of e is wanted) then
+    set {roles, names, infos} to {role, name, description} of UI elements of parent
+    repeat with i from 1 to count of roles
+      if item i of roles is "AXButton" and wanted is in {item i of names, item i of infos} then
         ignoring application responses
-          click e
+          click UI element i of parent
         end ignoring
         return true
       end if
-      if r is not "AXMenuBar" and my press(e, wanted) then return true
+      if item i of roles is not in {"AXMenuBar", "AXStaticText", "AXImage"} and my press(UI element i of parent, wanted) then return true
     end repeat
   end tell
   return false
@@ -113,13 +107,14 @@ see "1 ready"
 shot live-overview
 ui "$win" texts
 ui "$win" menus | tee "$work/menus"
-for item in "Check for Updates…" "Quit FreightDesk Manager" "Export Logs…" "Close Window" "Copy" "Find in Logs…" "Printers" "Refresh" "Minimize"; do
+grep -q Avalonia "$work/menus" && fail "the app menu shows the toolkit's name"
+for item in "About FreightDesk Manager" "Check for Updates…" "Quit FreightDesk Manager" "Export Logs…" "Close Window" "Copy" "Find in Logs…" "Printers" "Refresh" "Minimize"; do
   grep -qF "$item" "$work/menus" || fail "no menu item $item"
 done
 
 echo "== printers"
 ui "$win" key 2
-see "Test_Label_Printer"
+see "Test Label Printer"
 nc -l 127.0.0.1 9100 > "$work/label" &
 sleep 1
 ui "$win" press "Test Print"
