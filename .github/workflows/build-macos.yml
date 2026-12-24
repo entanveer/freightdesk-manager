@@ -18,7 +18,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    # Intel, because Apple Silicon Macs are often busy. It builds both versions.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
