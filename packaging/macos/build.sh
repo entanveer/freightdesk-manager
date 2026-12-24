@@ -37,13 +37,13 @@ fi
 newest=0
 for arch in arm64 x64; do
   dotnet publish src/FreightDesk.Manager.Mac/FreightDesk.Manager.Mac.csproj -c Release -r "osx-$arch" --self-contained \
-    -p:PublishSingleFile=true -p:DebugType=none -p:Version="$version" -o "$out/publish-$arch" --nologo
+    -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=none -p:Version="$version" -o "$out/publish-$arch" --nologo
 
   root="$out/root-$arch"
   app="$root/Applications/FreightDesk Manager.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$root/Library/LaunchAgents"
   cp "$out/publish-$arch/FreightDeskManager" "$out/publish-$arch/"*.dylib "$app/Contents/MacOS/"
-  cp "$out/AppIcon.icns" "$app/Contents/Resources/"
+  cp "$out/AppIcon.icns" "$here/uninstall.sh" "$app/Contents/Resources/"
   cp "$here/"online.freightdesk.manager.*.plist "$root/Library/LaunchAgents/"
 
   # Every program file must contain this processor's code. The oldest macOS allowed is the newest any file needs.

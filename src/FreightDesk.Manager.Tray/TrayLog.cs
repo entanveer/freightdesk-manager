@@ -12,8 +12,10 @@ internal static class TrayLog
     private const long MaxBytes = 5 * 1024 * 1024;
     private static readonly Lock Gate = new();
 
-    public static string Folder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FreightDesk", "Manager", "logs");
+    /// <summary>FDM_DATADIRECTORY moves it for development, together with the service's data.</summary>
+    public static string Folder { get; } = Environment.GetEnvironmentVariable("FDM_DATADIRECTORY") is { Length: > 0 } root
+        ? Path.Combine(root, "window", "logs")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FreightDesk", "Manager", "logs");
 
     public static void Info(string message) => Write("INF", message);
     public static void Warn(string message) => Write("WRN", message);

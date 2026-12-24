@@ -8,6 +8,7 @@ internal static class SingleInstance
     private static readonly string Folder = Path.GetDirectoryName(TrayLog.Folder)!;
     private static readonly string ShowFile = Path.Combine(Folder, "show");
     private static FileStream? _lock;
+    private static FileSystemWatcher? _watcher;
 
     public static bool Acquire()
     {
@@ -26,10 +27,25 @@ internal static class SingleInstance
 
     public static void AskToShow() => File.WriteAllText(ShowFile, "");
 
+    /// <summary>Calls back at once when a second start asks for the window.</summary>
+    public static void Listen(Action show)
+    {
+        _watcher = new FileSystemWatcher(Folder, "show");
+        _watcher.Created += (_, _) => { if (ShowRequested()) show(); };
+        _watcher.EnableRaisingEvents = true;
+    }
+
     public static bool ShowRequested()
     {
         if (!File.Exists(ShowFile)) return false;
-        File.Delete(ShowFile);
+        try
+        {
+            File.Delete(ShowFile);
+        }
+        catch (IOException)
+        {
+            return false; // still being written; the next look finds it
+        }
         return true;
     }
 }

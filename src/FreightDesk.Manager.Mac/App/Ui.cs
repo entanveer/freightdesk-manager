@@ -1,178 +1,341 @@
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
+using FreightDesk.Manager.Mac.Native;
 using FreightDesk.Manager.Tray;
 
 namespace FreightDesk.Manager.Mac.App;
 
-/// <summary>Colours and small building blocks; same look as the Windows window.</summary>
+/// <summary>Colours for light and dark mode, and the small building blocks of the window.</summary>
 internal static class Ui
 {
-    public static readonly IBrush Window = Brush.Parse("#F3F3F3"), Card = Brushes.White, Border = Brush.Parse("#E5E5E5"), Text = Brush.Parse("#1B1B1B"),
-        Muted = Brush.Parse("#606060"), NavSelected = Brush.Parse("#E1E1E1"), Track = Brush.Parse("#ECECEC"), Accent = Brush.Parse("#005FB8"), AccentSoft = Brush.Parse("#E0EBF6");
+    // Names of the colours below. A control bound to one follows light and dark mode by itself.
+    public const string Window = "FdWindow", Sidebar = "FdSidebar", SidebarSolid = "FdSidebarSolid", Card = "FdCard", Line = "FdLine", Hover = "FdHover", Stripe = "FdStripe",
+        Text = "FdText", Muted = "FdMuted", Track = "FdTrack", Good = "FdGood", Warn = "FdWarn", Bad = "FdBad", GoodDot = "FdGoodDot", WarnDot = "FdWarnDot", BadDot = "FdBadDot",
+        Accent = "FdAccent", Selection = "FdSelection", SelectionText = "FdSelectionText";
 
-    public static IBrush Front(PillKind k) => Brush.Parse(k switch { PillKind.Good => "#0F7B0F", PillKind.Warn => "#9D5D00", PillKind.Bad => "#C42B1C", _ => "#606060" });
-    public static IBrush Back(PillKind k) => Brush.Parse(k switch { PillKind.Good => "#DFF6DD", PillKind.Warn => "#FFF4CE", PillKind.Bad => "#FDE7E9", _ => "#ECECEC" });
+    /// <summary>Off for pictures and when the Mac is set to reduce motion.</summary>
+    public static bool Animate { get; set; } = true;
 
-    public static TextBlock Label(string text, double size = 13, bool bold = false, IBrush? color = null) => new()
+    public static ResourceDictionary Colors()
     {
-        Text = text, FontSize = size, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, Foreground = color ?? Text,
-        TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
-    };
+        static ResourceDictionary Palette(params (string Name, string Color)[] colors)
+        {
+            var d = new ResourceDictionary();
+            foreach (var (name, color) in colors) d[name] = new SolidColorBrush(Color.Parse(color));
+            return d;
+        }
+        return new ResourceDictionary
+        {
+            ThemeDictionaries =
+            {
+                [ThemeVariant.Light] = Palette((Window, "#F5F5F7"), (Sidebar, "#99F2F2F5"), (SidebarSolid, "#E9E9EC"), (Card, "#FFFFFF"), (Line, "#17000000"), (Hover, "#0D000000"), (Stripe, "#08000000"),
+                    (Text, "#D9000000"), (Muted, "#6A6A70"), (Track, "#E6E6EA"), (Good, "#1D7F36"), (Warn, "#A85400"), (Bad, "#D70015"), (GoodDot, "#28C840"), (WarnDot, "#FF9500"), (BadDot, "#FF3B30")),
+                [ThemeVariant.Dark] = Palette((Window, "#1E1E20"), (Sidebar, "#66262629"), (SidebarSolid, "#2A2A2D"), (Card, "#2B2B2E"), (Line, "#1FFFFFFF"), (Hover, "#14FFFFFF"), (Stripe, "#0AFFFFFF"),
+                    (Text, "#E6FFFFFF"), (Muted, "#A1A1A8"), (Track, "#3C3C40"), (Good, "#32D158"), (Warn, "#FFB340"), (Bad, "#FF6961"), (GoodDot, "#30D158"), (WarnDot, "#FF9F0A"), (BadDot, "#FF453A")),
+            },
+        };
+    }
+
+    public static T With<T>(this T control, AvaloniaProperty property, string color) where T : AvaloniaObject
+    {
+        control[!property] = new DynamicResourceExtension(color);
+        return control;
+    }
+
+    public static string TextColor(PillKind k) => k switch { PillKind.Good => Good, PillKind.Warn => Warn, PillKind.Bad => Bad, _ => Muted };
+    public static string DotColor(PillKind k) => k switch { PillKind.Good => GoodDot, PillKind.Warn => WarnDot, PillKind.Bad => BadDot, _ => Muted };
+
+    // ------------------------------------------------------------------ text and pictures
+
+    public static TextBlock Label(string? text, double size = 13, FontWeight weight = FontWeight.Normal, string? color = Text)
+    {
+        var t = new TextBlock { Text = text, FontSize = size, FontWeight = weight, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        return color is null ? t : t.With(TextBlock.ForegroundProperty, color);
+    }
+
+    public static TextBlock OneLine(this TextBlock t)
+    {
+        (t.TextWrapping, t.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
+        return t;
+    }
+
+    /// <summary>Digits of equal width, so changing numbers do not jitter.</summary>
+    public static TextBlock Digits(this TextBlock t)
+    {
+        t.FontFeatures = FontFeatureCollection.Parse("tnum");
+        return t;
+    }
+
+    public const string Gauge = "M2.5,14 A7.5,7.5 0 1 1 17.5,14 M10,13 L13.5,8 M10,13 h0.01", Printer = "M6,7 V3 H14 V7 M6,14 H3.5 V7 H16.5 V14 H14 M6,11.5 H14 V17 H6 Z",
+        Scale = "M3,17 H17 M4.5,17 L6,9 H14 L15.5,17 M4,5 H16 M10,5 V9", Lines = "M4,5 H16 M4,10 H16 M4,15 H11", Info = "M10,9 V15 M10,5.5 V5.6",
+        Refresh = "M16.5,10 A6.5,6.5 0 1 1 14.4,5.2 M14.8,2 V5.6 H11.2", More = "M4,10 A0.4,0.4 0 1 1 4,10.01 Z M10,10 A0.4,0.4 0 1 1 10,10.01 Z M16,10 A0.4,0.4 0 1 1 16,10.01 Z", Chevron = "M7.5,4.5 L13,10 L7.5,15.5", Check = "M4,10.5 L8.2,14.8 L16,5.5",
+        Cable = "M7,2.5 V7 M13,2.5 V7 M4.5,7 H15.5 V10 A5.5,5.5 0 0 1 4.5,10 Z M10,15.5 V18";
+
+    /// <summary>A line icon on a 20 x 20 grid.</summary>
+    public static Control Icon(string data, double size = 16, string color = Text, double weight = 1.5)
+    {
+        var path = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(data), StrokeThickness = weight, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Width = 20, Height = 20, Stretch = Stretch.None };
+        path.With(Shape.StrokeProperty, color);
+        return new Viewbox { Width = size, Height = size, Child = path, VerticalAlignment = VerticalAlignment.Center };
+    }
+
+    /// <summary>White icon on a coloured rounded square, as in System Settings.</summary>
+    public static Border Tile(string data, string color, double size = 20)
+    {
+        var c = Color.Parse(color);
+        var path = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(data), Stroke = Brushes.White, StrokeThickness = 1.9, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Width = 20, Height = 20, Stretch = Stretch.None };
+        return new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.26), VerticalAlignment = VerticalAlignment.Center,
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Lighter(c), 0), new GradientStop(c, 1) },
+            },
+            Child = new Viewbox { Width = size * 0.68, Height = size * 0.68, Child = path },
+        };
+    }
+
+    private static Color Lighter(Color c) => Color.FromRgb((byte)(c.R + (255 - c.R) / 5), (byte)(c.G + (255 - c.G) / 5), (byte)(c.B + (255 - c.B) / 5));
+
+    public static Bitmap Picture(string name)
+    {
+        using var s = typeof(Ui).Assembly.GetManifestResourceStream(name)!;
+        return new Bitmap(s);
+    }
+
+    public static Image Logo(double size)
+    {
+        var image = new Image { Source = Picture("icon.png"), Width = size, Height = size };
+        RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.HighQuality);
+        return image;
+    }
+
+    public static Ellipse Dot(double size = 8) => new() { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+
+    // ------------------------------------------------------------------ buttons
 
     public static Button Button(string text, Action click, bool accent = false)
     {
-        var b = new Button { Content = text, Padding = new Thickness(14, 6), CornerRadius = new CornerRadius(5) };
+        var b = new Button { Content = text, VerticalAlignment = VerticalAlignment.Center };
         if (accent) b.Classes.Add("accent");
         b.Click += (_, _) => click();
         return b;
     }
 
-    public static StackPanel Row(params Control[] items)
+    /// <summary>Flat icon button for the title bar.</summary>
+    public static Button IconButton(string icon, string name, Action? click = null)
     {
-        var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        var b = new Button { Content = Icon(icon, 17, Muted), Theme = Flat(6), Width = 32, Height = 28, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(b, name);
+        ToolTip.SetTip(b, name);
+        if (click is not null) b.Click += (_, _) => click();
+        return b;
+    }
+
+    public static Button Link(string text, Action click)
+    {
+        var b = new Button { Content = Label(text, 13, FontWeight.Normal, Accent), Theme = Flat(4), Padding = new Thickness(4, 2), Margin = new Thickness(0, 0, -4, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    /// <summary>A button without a frame that lights up under the pointer.</summary>
+    public static ControlTheme Flat(double radius, string? background = null)
+    {
+        var theme = new ControlTheme(typeof(Button))
+        {
+            Setters =
+            {
+                new Setter(TemplatedControl.BackgroundProperty, background is null ? Brushes.Transparent : new DynamicResourceExtension(background)),
+                new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Button>((b, _) => new Border
+                {
+                    CornerRadius = new CornerRadius(radius), Transitions = Fade(Border.BackgroundProperty),
+                    [!Border.BackgroundProperty] = b[!TemplatedControl.BackgroundProperty],
+                    [!Border.BorderBrushProperty] = b[!TemplatedControl.BorderBrushProperty],
+                    [!Border.BorderThicknessProperty] = b[!TemplatedControl.BorderThicknessProperty],
+                    Child = new ContentPresenter
+                    {
+                        Name = "PART_ContentPresenter", [!ContentPresenter.ContentProperty] = b[!ContentControl.ContentProperty], [!Layoutable.MarginProperty] = b[!TemplatedControl.PaddingProperty],
+                        [!ContentPresenter.HorizontalContentAlignmentProperty] = b[!ContentControl.HorizontalContentAlignmentProperty], VerticalContentAlignment = VerticalAlignment.Center,
+                    },
+                })),
+                new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Center),
+            },
+        };
+        theme.Children.Add(new Style(x => x.Nesting().Class(":pointerover")) { Setters = { new Setter(TemplatedControl.BackgroundProperty, new DynamicResourceExtension(Hover)) } });
+        theme.Children.Add(new Style(x => x.Nesting().Class(":pressed")) { Setters = { new Setter(TemplatedControl.BackgroundProperty, new DynamicResourceExtension(Line)) } });
+        theme.Children.Add(new Style(x => x.Nesting().Class(":disabled")) { Setters = { new Setter(Visual.OpacityProperty, 0.4) } });
+        return theme;
+    }
+
+    /// <summary>A list row: flat, coloured when selected, striped when it has the class "odd".</summary>
+    public static ControlTheme ListRow(double height, double radius, Thickness margin, Thickness padding)
+    {
+        var theme = new ControlTheme(typeof(ListBoxItem))
+        {
+            Setters =
+            {
+                new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
+                new Setter(TemplatedControl.ForegroundProperty, new DynamicResourceExtension(Text)),
+                new Setter(Layoutable.HeightProperty, height),
+                new Setter(Layoutable.MarginProperty, margin),
+                new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<ListBoxItem>((i, _) => new Border
+                {
+                    CornerRadius = new CornerRadius(radius), Padding = padding, [!Border.BackgroundProperty] = i[!TemplatedControl.BackgroundProperty],
+                    Child = new ContentPresenter { Name = "PART_ContentPresenter", VerticalContentAlignment = VerticalAlignment.Center, [!ContentPresenter.ContentProperty] = i[!ContentControl.ContentProperty], [!ContentPresenter.ContentTemplateProperty] = i[!ContentControl.ContentTemplateProperty] },
+                })),
+            },
+        };
+        theme.Children.Add(new Style(x => x.Nesting().Class("odd")) { Setters = { new Setter(TemplatedControl.BackgroundProperty, new DynamicResourceExtension(Stripe)) } });
+        if (radius > 0) theme.Children.Add(new Style(x => x.Nesting().Class(":pointerover")) { Setters = { new Setter(TemplatedControl.BackgroundProperty, new DynamicResourceExtension(Hover)) } });
+        theme.Children.Add(new Style(x => x.Nesting().Class(":selected"))
+        {
+            Setters = { new Setter(TemplatedControl.BackgroundProperty, new DynamicResourceExtension(Selection)), new Setter(TemplatedControl.ForegroundProperty, new DynamicResourceExtension(SelectionText)) },
+        });
+        return theme;
+    }
+
+    // ------------------------------------------------------------------ layout
+
+    public static StackPanel Row(double spacing, params Control[] items)
+    {
+        var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = spacing, VerticalAlignment = VerticalAlignment.Center };
         p.Children.AddRange(items);
         return p;
     }
 
-    public static Border CardOf(Control content, double padding = 16) => new()
+    public static StackPanel Column(double spacing, params Control[] items)
     {
-        Background = Card, BorderBrush = Border, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(padding), Child = content,
+        var p = new StackPanel { Spacing = spacing, VerticalAlignment = VerticalAlignment.Center };
+        p.Children.AddRange(items);
+        return p;
+    }
+
+    /// <summary>One line of a group: something on the left, something on the right.</summary>
+    public static Border Line2(Control left, Control? right = null, double height = 42)
+    {
+        var d = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+        if (right is not null)
+        {
+            right.Margin = new Thickness(12, 0, 0, 0);
+            DockPanel.SetDock(right, Dock.Right);
+            d.Children.Add(right);
+        }
+        d.Children.Add(left);
+        return new Border { MinHeight = height, Padding = new Thickness(14, 8), Child = d };
+    }
+
+    public static Border Surface(Control content) => new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), ClipToBounds = true, Child = content }
+        .With(Border.BackgroundProperty, Card).With(Border.BorderBrushProperty, Line);
+
+    /// <summary>A rounded group with thin lines between its rows, as in System Settings.</summary>
+    public static Border Group(params Control[] rows)
+    {
+        var p = new StackPanel();
+        Fill(p, rows);
+        return Surface(p);
+    }
+
+    public static void Fill(StackPanel group, IEnumerable<Control> rows)
+    {
+        group.Children.Clear();
+        foreach (var row in rows)
+        {
+            if (group.Children.Count > 0) group.Children.Add(new Border { Height = 1, Margin = new Thickness(14, 0, 0, 0) }.With(Border.BackgroundProperty, Line));
+            group.Children.Add(row);
+        }
+    }
+
+    public static TextBlock Heading(string text)
+    {
+        var t = Label(text, 13, FontWeight.SemiBold);
+        t.Margin = new Thickness(2, 6, 0, -4);
+        return t;
+    }
+
+    /// <summary>What a page shows when there is nothing to list.</summary>
+    public static StackPanel Empty(string icon, string color, string heading, string text, Control? action = null)
+    {
+        var line = Label(text, 13, FontWeight.Normal, Muted);
+        (line.TextAlignment, line.MaxWidth) = (TextAlignment.Center, 380);
+        var p = Column(8, Tile(icon, color, 60), Label(heading, 17, FontWeight.SemiBold), line);
+        (p.Margin, p.VerticalAlignment) = (new Thickness(24, 0, 24, 60), VerticalAlignment.Center);
+        if (action is not null)
+        {
+            action.Margin = new Thickness(0, 8, 0, 0);
+            p.Children.Add(action);
+        }
+        foreach (var c in p.Children) c.HorizontalAlignment = HorizontalAlignment.Center;
+        return p;
+    }
+
+    /// <summary>A scrolling page body with a comfortable line length in wide windows.</summary>
+    public static ScrollViewer Scroll(params Control[] items) => new()
+    {
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        Content = Body(items),
     };
 
-    public static Avalonia.Controls.Shapes.Path Icon(string data, IBrush? color = null, double size = 18) => new()
+    private static StackPanel Body(Control[] items)
     {
-        Data = Geometry.Parse(data), Stroke = color ?? Text, StrokeThickness = 1.5, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round,
-        Width = size, Height = size, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center,
-    };
-
-    public const string Home = "M2,9 L10,2 L18,9 M4,8 V18 H8 V12 H12 V18 H16 V8", Printer = "M5,7 V2 H15 V7 M5,14 H2 V7 H18 V14 H15 M5,11 H15 V18 H5 Z",
-        Scale = "M2,18 H18 M4,18 L5,8 H15 L16,18 M3,4 H17 M10,4 V8 M10,14 L12,11", Lines = "M3,4 H17 M3,8 H17 M3,12 H17 M3,16 H11", Info = "M10,2 A8,8 0 1 1 9.99,2 M10,9 V14 M10,6 V6.2";
-}
-
-/// <summary>Rounded status label.</summary>
-internal sealed class Pill : Border
-{
-    private readonly Ellipse _dot = new() { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _text = Ui.Label("", 13, true);
-
-    public Pill()
-    {
-        CornerRadius = new CornerRadius(13);
-        Padding = new Thickness(11, 4, 13, 4);
-        HorizontalAlignment = HorizontalAlignment.Right;
-        Child = Ui.Row(_dot, _text);
+        var p = new StackPanel { Spacing = 14, Margin = new Thickness(24, 6, 24, 24), MaxWidth = 760 };
+        p.Children.AddRange(items);
+        return p;
     }
 
-    public void Set(PillKind kind, string text)
+    // ------------------------------------------------------------------ motion
+
+    public static Transitions? Fade(AvaloniaProperty brush, int milliseconds = 120) =>
+        Animate ? [new BrushTransition { Property = brush, Duration = TimeSpan.FromMilliseconds(milliseconds) }] : null;
+
+    /// <summary>Fades a page in while it rises a little.</summary>
+    public static void Appear(Control c)
     {
-        Background = Ui.Back(kind);
-        _dot.Fill = _text.Foreground = Ui.Front(kind);
-        _text.Text = text;
-    }
-}
-
-/// <summary>Overview tile: icon, title and one coloured value.</summary>
-internal sealed class Tile : Border
-{
-    private readonly TextBlock _value = Ui.Label("…", 21, true);
-
-    public Tile(string icon, string title)
-    {
-        var (background, border) = (Ui.Card, Ui.Border);
-        Background = background;
-        BorderBrush = border;
-        BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(8);
-        Padding = new Thickness(18);
-        Height = 126;
-        Child = new StackPanel { Spacing = 12, Children = { Ui.Row(Ui.Icon(icon, Ui.Accent), Ui.Label(title, 13, false, Ui.Muted)), _value } };
-        _value.TextWrapping = TextWrapping.NoWrap;
-        _value.TextTrimming = TextTrimming.CharacterEllipsis;
-    }
-
-    public void Set(PillKind kind, string value)
-    {
-        _value.Text = value;
-        _value.Foreground = kind == PillKind.Neutral ? Ui.Muted : Ui.Front(kind);
-    }
-}
-
-/// <summary>270-degree dial with the weight in the middle.</summary>
-internal sealed class WeightDial : Control
-{
-    private decimal? _value;
-    private string _text = "--", _unit = "", _status = "No data";
-    private PillKind _kind;
-
-    public void Set(decimal? value, string text, string unit, PillKind kind, string status)
-    {
-        (_value, _text, _unit, _kind, _status) = (value, text, unit, kind, status);
-        Avalonia.Automation.AutomationProperties.SetName(this, $"Weight {text} {unit}, {status}");
-        InvalidateVisual();
-    }
-
-    public override void Render(DrawingContext g)
-    {
-        var size = Math.Min(Bounds.Width, Bounds.Height + 30) - 24;
-        var c = new Point(Bounds.Width / 2, 12 + size / 2);
-        Arc(g, c, size / 2, 1, Ui.Track);
-        if (_value is > 0 and { } v)
+        if (!Animate) return;
+        var a = new Animation
         {
-            var full = Dial.FullScale(v);
-            Arc(g, c, size / 2, Math.Max(0.01, (double)Math.Min(1m, v / full)), _kind == PillKind.Good ? Ui.Accent : Ui.Front(_kind));
-            Draw(g, "0", 11, false, Ui.Muted, new Point(c.X - size / 2 * 0.62, c.Y + size / 2 * 0.86));
-            Draw(g, full.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture), 11, false, Ui.Muted, new Point(c.X + size / 2 * 0.62, c.Y + size / 2 * 0.86));
-        }
-        Draw(g, _text, 44, true, Ui.Text, new Point(c.X, c.Y - 12));
-        Draw(g, _unit, 16, false, Ui.Muted, new Point(c.X, c.Y + 26));
-        Draw(g, _status, 13, true, Ui.Front(_kind), new Point(c.X, c.Y + 56));
-    }
-
-    private static void Arc(DrawingContext g, Point c, double r, double fraction, IBrush brush)
-    {
-        Point At(double f) { var a = (135 + 270 * f) * Math.PI / 180; return new Point(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a)); }
-        var geometry = new StreamGeometry();
-        using (var s = geometry.Open())
-        {
-            s.BeginFigure(At(0), false);
-            s.ArcTo(At(fraction), new Size(r, r), 0, fraction * 270 > 180, SweepDirection.Clockwise);
-            s.EndFigure(false);
-        }
-        g.DrawGeometry(null, new Pen(brush, 16, lineCap: PenLineCap.Round), geometry);
-    }
-
-    private static void Draw(DrawingContext g, string text, double size, bool bold, IBrush brush, Point center)
-    {
-        var t = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, bold ? FontWeight.SemiBold : FontWeight.Normal), size, brush);
-        g.DrawText(t, new Point(center.X - t.Width / 2, center.Y - t.Height / 2));
+            Duration = TimeSpan.FromMilliseconds(190), Easing = new CubicEaseOut(),
+            Children =
+            {
+                new KeyFrame { Cue = new Cue(0), Setters = { new Setter(Visual.OpacityProperty, 0d), new Setter(TranslateTransform.YProperty, 7d) } },
+                new KeyFrame { Cue = new Cue(1), Setters = { new Setter(Visual.OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) } },
+            },
+        };
+        _ = a.RunAsync(c);
     }
 }
 
-/// <summary>A small message window with one or two buttons. Returns true for the first button.</summary>
+/// <summary>A message with one or two buttons: the Mac's own alert, or a plain window on a developer PC.</summary>
 internal static class Dialog
 {
-    public static async Task<bool> ShowAsync(Window? owner, string heading, string text, string ok = "OK", string? cancel = null)
+    /// <summary>Returns true for the first button.</summary>
+    public static async Task<bool> ShowAsync(Window? owner, string heading, string text, string ok = "OK", string? cancel = null, bool warning = false)
     {
+        if (OperatingSystem.IsMacOS()) return Desktop.Alert(heading, text, warning, cancel is null ? [ok] : [ok, cancel]) == 0;
+
         var done = new TaskCompletionSource<bool>();
-        var w = new Window
-        {
-            Title = AppInfo.ProductName, Width = 440, SizeToContent = SizeToContent.Height, CanResize = false, Background = Ui.Window, RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
-            WindowStartupLocation = owner is { IsVisible: true } ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
-        };
-        var yes = Ui.Button(ok, () => { done.TrySetResult(true); w.Close(); }, accent: true);
-        yes.IsDefault = true;
-        var buttons = Ui.Row(yes);
+        var w = new Window { Title = AppInfo.ProductName, Width = 420, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        var buttons = Ui.Row(8, Ui.Button(ok, () => { done.TrySetResult(true); w.Close(); }, accent: true));
         if (cancel is not null) buttons.Children.Insert(0, Ui.Button(cancel, w.Close));
         buttons.HorizontalAlignment = HorizontalAlignment.Right;
-        w.Content = new StackPanel { Margin = new Thickness(24), Spacing = 14, Children = { Ui.Label(heading, 16, true), Ui.Label(text), buttons } };
+        w.Content = new StackPanel { Margin = new Thickness(24), Spacing = 14, Children = { Ui.Label(heading, 15, FontWeight.SemiBold), Ui.Label(text), buttons } };
         w.Closed += (_, _) => done.TrySetResult(false);
         if (owner is { IsVisible: true }) _ = w.ShowDialog(owner);
         else w.Show();
-        w.Activate();
         return await done.Task;
     }
 }

@@ -43,15 +43,20 @@ internal sealed partial class UpdateChecker
 
 internal static class Shell
 {
-    public static void Open(string fileOrUrl)
+    public static void Open(string fileOrUrl) => Run(fileOrUrl);
+
+    /// <summary>Selects a file in Finder.</summary>
+    public static void Reveal(string file) => Run("-R", file);
+
+    private static void Run(params string[] args)
     {
         try
         {
-            using var _ = OperatingSystem.IsMacOS() ? Process.Start("/usr/bin/open", [fileOrUrl]) : null;
+            using var _ = OperatingSystem.IsMacOS() ? Process.Start("/usr/bin/open", args) : null;
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            TrayLog.Error("Could not open " + fileOrUrl, ex);
+            TrayLog.Error("Could not open " + args[^1], ex);
         }
     }
 }

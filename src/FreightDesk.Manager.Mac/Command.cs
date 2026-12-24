@@ -9,9 +9,9 @@ internal interface ICommand
     string Run(string file, IReadOnlyList<string> args, CancellationToken ct = default);
 }
 
-internal sealed class SystemCommand : ICommand
+internal sealed class SystemCommand(TimeSpan? limit = null) : ICommand
 {
-    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+    private readonly TimeSpan _limit = limit ?? TimeSpan.FromSeconds(30);
 
     public string Run(string file, IReadOnlyList<string> args, CancellationToken ct = default)
     {
@@ -20,13 +20,13 @@ internal sealed class SystemCommand : ICommand
         {
             using var p = Process.Start(start) ?? throw new IOException($"{file} did not start");
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            stop.CancelAfter(Limit);
+            stop.CancelAfter(_limit);
             using var kill = stop.Token.Register(() => { try { p.Kill(); } catch (InvalidOperationException) { } });
             var error = p.StandardError.ReadToEndAsync(CancellationToken.None);
             var output = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
             ct.ThrowIfCancellationRequested();
-            if (stop.IsCancellationRequested) throw new IOException($"{Path.GetFileName(file)} took longer than {Limit.TotalSeconds:0} seconds");
+            if (stop.IsCancellationRequested) throw new IOException($"{Path.GetFileName(file)} took longer than {_limit.TotalSeconds:0} seconds");
             if (p.ExitCode != 0) throw new IOException($"{Path.GetFileName(file)} failed: {error.GetAwaiter().GetResult().Trim()}");
             return output;
         }

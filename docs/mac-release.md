@@ -15,7 +15,7 @@ One `.pkg` serves every Mac on macOS 12 or later. It holds an Apple Silicon and 
 | `/Library/LaunchAgents/online.freightdesk.manager.window.plist` | Shows the menu bar icon at login |
 | `~/Library/Application Support/FreightDesk/` | Settings, scale numbers and logs of each user |
 
-The installer removes the 2023 Intel app, which uses the same port.
+The installer removes the 2023 Intel app, which uses the same port. **About, Uninstall…** removes everything except each user's settings and logs; without the window, run `sudo bash "/Applications/FreightDesk Manager.app/Contents/Resources/uninstall.sh"`.
 
 ## One-time Apple setup
 
@@ -57,7 +57,7 @@ Never commit these files or paste them into a ticket.
 ## Making a release
 
 1. In GitHub, open Actions, **FreightDesk Manager for Mac**, Run workflow. Enter the version and tick **Sign and notarize**.
-2. Wait for the build and all four `smoke` jobs to pass. They install the package on Apple Silicon and Intel Macs, print to a captured printer, and read a simulated scale. The `screenshots-*` files show the window on each Mac.
+2. Wait for the build and all four `smoke` jobs to pass. They install the package on Apple Silicon and Intel Macs, print to a captured printer, read a simulated scale, use the real window with clicks, shortcuts and menus, and uninstall. The `screenshots-*` files show the window on each Mac: `live-*` and `scale-*` are the running app, `pages/` is every page with sample data.
 3. Download `mac-package`. It holds the `.pkg` and its SHA-256.
 
 Leave the box unticked for a test build. Customers cannot open an unsigned package normally.

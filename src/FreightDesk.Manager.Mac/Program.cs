@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Media;
 using FreightDesk.Manager.Mac.Agent;
 using FreightDesk.Manager.Mac.App;
 using FreightDesk.Manager.Tray;
@@ -24,8 +25,13 @@ internal static class Program
         TrayLog.Info($"Window {AppInfo.Version} starting");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => TrayLog.Error("Unhandled exception", e.ExceptionObject as Exception);
         ManagerApp.StartHidden = args.Contains("--background"); // at login
-        return AppBuilder.Configure<ManagerApp>().UsePlatformDetect()
-            .With(new MacOSPlatformOptions { ShowInDock = false })
-            .StartWithClassicDesktopLifetime(args);
+        return Build().StartWithClassicDesktopLifetime(args);
+    }
+
+    /// <summary>The Dock icon comes and goes with the window (Native.Desktop), so the app starts without one.</summary>
+    internal static AppBuilder Build()
+    {
+        var builder = AppBuilder.Configure<ManagerApp>().UsePlatformDetect().With(new MacOSPlatformOptions { ShowInDock = false });
+        return OperatingSystem.IsMacOS() ? builder.With(new FontManagerOptions { DefaultFamilyName = ".AppleSystemUIFont" }) : builder;
     }
 }

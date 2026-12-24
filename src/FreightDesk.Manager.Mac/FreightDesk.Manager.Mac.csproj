@@ -19,7 +19,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Devolutions.AvaloniaTheme.MacOS" />
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
@@ -34,7 +34,7 @@
     <Compile Include="..\FreightDesk.Manager.Service\ManagerPaths.cs;..\FreightDesk.Manager.Service\ProtocolEndpoint.cs;..\FreightDesk.Manager.Service\SharedRegistration.cs;..\FreightDesk.Manager.Service\WebSocketServer.cs" LinkBase="Shared\Service" />
     <Compile Include="..\FreightDesk.Manager.Tray\LogReader.cs;..\FreightDesk.Manager.Tray\LogView.cs;..\FreightDesk.Manager.Tray\ScaleLiveReader.cs;..\FreightDesk.Manager.Tray\StatusModels.cs;..\FreightDesk.Manager.Tray\StatusProbe.cs;..\FreightDesk.Manager.Tray\StatusText.cs;..\FreightDesk.Manager.Tray\TrayLog.cs;..\FreightDesk.Manager.Tray\UpdateChecker.cs" LinkBase="Shared\Tray" />
     <EmbeddedResource Include="..\FreightDesk.Manager.Service\appsettings.json" LogicalName="appsettings.json" />
-    <EmbeddedResource Include="Assets\menubar.png" LogicalName="menubar.png" />
+    <EmbeddedResource Include="Assets\menubar-*.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\icon.png" LogicalName="icon.png" />
   </ItemGroup>
   <ItemGroup>

@@ -19,7 +19,8 @@
     <!-- Mac window and menu bar icon -->
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <!-- MIT. macOS look for buttons, menus and text fields, light and dark. -->
+    <PackageVersion Include="Devolutions.AvaloniaTheme.MacOS" Version="2026.11.5" />
 
     <!-- Installer (WiX v5; see installer/…/FreightDesk.Manager.Installer.wixproj) -->
     <PackageVersion Include="WixToolset.Util.wixext" Version="5.0.2" />
