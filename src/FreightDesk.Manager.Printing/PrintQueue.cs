@@ -41,6 +41,7 @@ public sealed class PrintQueue : IPrintService, IAsyncDisposable
     private readonly ConcurrentBag<Task> _workers = new();
     private readonly SemaphoreSlim _parallel;
     private readonly CancellationTokenSource _stopping = new();
+    private int _disposed;
     private int _printsToday;
     private DateOnly _today = DateOnly.FromDateTime(DateTime.Now);
 
@@ -253,6 +254,8 @@ public sealed class PrintQueue : IPrintService, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // Registered under two names, so the service container disposes it twice.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         await _stopping.CancelAsync().ConfigureAwait(false);
         foreach (var q in _queues.Values) q.Writer.TryComplete();
         try { await Task.WhenAll(_workers).WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false); } catch (TimeoutException) { }

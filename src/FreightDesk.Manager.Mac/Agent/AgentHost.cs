@@ -68,7 +68,7 @@ internal static class AgentHost
         }
     }
 
-    private static void AddMacManager(this IServiceCollection services, IConfiguration config, ManagerPaths paths)
+    internal static void AddMacManager(this IServiceCollection services, IConfiguration config, ManagerPaths paths)
     {
         services.AddSingleton(paths);
         services.AddSingleton(TimeProvider.System);
