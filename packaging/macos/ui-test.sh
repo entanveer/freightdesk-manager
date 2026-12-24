@@ -35,7 +35,7 @@ a = used(); time.sleep(float(sys.argv[2])); print(round((used() - a) / float(sys
 P
 }
 shot() { sleep "${2:-1}"; screencapture -x "$shots/$1.png" || true; }
-ui_fail() { shot FAILED 0; cat "$work/slow" 2>/dev/null || true; echo "-- the app is busy with:"; sudo sample "$win" 2 -mayDie -file "$work/busy" >/dev/null 2>&1 || true; sudo cat "$work/busy" 2>/dev/null | awk "/Thread_/ { n++ } n == 1" | grep -oE "[A-Za-z_+\[\]:. -]+  \(in [^)]+\)" | tail -40 || true; echo "-- in the window:"; ui "$win" texts || true; fail "$1"; }
+ui_fail() { shot FAILED 0; cat "$work/slow" 2>/dev/null || true; echo "-- the app is busy with:"; sudo sample "$win" 2 -mayDie -file "$work/busy" >/dev/null 2>&1 || true; sudo cat "$work/busy" 2>/dev/null | awk "/Thread_/ { n++ } n == 1" | cut -c1-200 | tail -45 || true; echo "-- in the window:"; ui "$win" texts || true; fail "$1"; }
 # see <text> [seconds]: waits until the window shows the text
 see() { for _ in $(seq 1 "${2:-15}"); do ui "$win" texts 2>/dev/null | grep -qF -- "$1" && return 0; sleep 0.5; done; ui_fail "the window does not show '$1'"; }
 await() { for _ in $(seq 1 40); do eval "$2" && return 0; sleep 0.5; done; ui_fail "$1"; }
@@ -100,6 +100,12 @@ see "Test Label Printer"
 nc -l 127.0.0.1 9100 > "$work/label" &
 sleep 1
 ui "$win" press "Test Print on Test Label Printer"
+sent() { grep -qh "Test page sent" "$HOME/Library/Application Support/FreightDesk/Manager/logs/"*.log; }
+for _ in 1 2 3 4 5 6 7 8; do sent && break; sleep 1; done
+if ! sent && ui "$win" texts | grep -q "| Test Print$"; then # not even started: these Macs can lose a simulated click
+  echo "NOTE: the click on Test Print did not arrive, clicking once more"
+  ui "$win" press "Test Print on Test Label Printer"
+fi
 await "the test page was not printed" '[ -s "$work/label" ]'
 shot live-printers 0
 

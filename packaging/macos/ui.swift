@@ -1,5 +1,5 @@
 // Test helper of ui-test.sh: reads a window the way VoiceOver does, and clicks with the real mouse pointer.
-// ui <pid> windows | texts | press <name> | menus | menu <menu> <item> | icon | icon-menu | icon-press <item> | menu-bar
+// ui <pid> windows | texts | press <name> | menus | menu <menu> <item> | icon | icon-menu | icon-press <item> | menu-bar | on-screen
 import AppKit
 import ApplicationServices
 
@@ -101,6 +101,9 @@ case "icon-press":
 case "menu-bar": // whose menus are at the top of the screen
     let owner = NSWorkspace.shared.menuBarOwningApplication
     print(owner?.processIdentifier == pid_t(args[1])! ? "ours" : owner?.localizedName ?? "nobody's")
+case "on-screen": // the windows macOS draws, also while the app does not answer
+    let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    print(all.filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid_t(args[1])! && $0[kCGWindowLayer as String] as? Int != 25 }.count)
 default:
     stop("unknown: \(what)")
 }

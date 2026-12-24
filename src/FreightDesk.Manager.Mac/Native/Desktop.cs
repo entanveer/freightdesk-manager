@@ -11,7 +11,13 @@ internal static class Desktop
     /// <summary>The Dock icon and the menus at the top of the screen are there only while the window is open.</summary>
     public static void ShowInDock(bool show)
     {
-        if (OperatingSystem.IsMacOS()) ObjC.Send(App, "setActivationPolicy:", show ? 0 : 1); // regular : accessory
+        if (!OperatingSystem.IsMacOS()) return;
+        if (show && !_iconSet)
+        {
+            _iconSet = true;
+            ObjC.Send(App, "setApplicationIconImage:", Icon.Value);
+        }
+        ObjC.Send(App, "setActivationPolicy:", show ? 0 : 1); // regular : accessory
     }
 
     /// <summary>
@@ -60,7 +66,12 @@ internal static class Desktop
 
     public static long WindowNumber(Window w) => OperatingSystem.IsMacOS() ? ObjC.Send(Native(w), "windowNumber") : 0;
 
-    /// <summary>Our own copy for alerts: asking macOS for the app's icon can take very long when its icon service is stuck.</summary>
+    private static bool _iconSet;
+
+    /// <summary>
+    /// Our own copy. Every alert first looks up the app's icon, and without this one macOS asks its icon service for it: when that
+    /// service is stuck, the window does not answer for more than a minute.
+    /// </summary>
     private static readonly Lazy<nint> Icon = new(() =>
     {
         using var stream = typeof(Desktop).Assembly.GetManifestResourceStream("icon.png")!;
