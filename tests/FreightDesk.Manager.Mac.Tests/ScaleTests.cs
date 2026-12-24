@@ -96,6 +96,8 @@ public sealed class ScaleTests : IDisposable
     [InlineData("gui/501/online.freightdesk.manager.agent = {\n\tactive count = 1\n\tstate = running\n\tspawn type = x\n\t\tstate = active\n}", ServiceState.Running)]
     [InlineData("x = {\n\tstate = not running\n\t\tstate = running\n}", ServiceState.Stopped)]
     [InlineData("", ServiceState.Unknown)]
+    [InlineData("\tstate = spawn scheduled\n", ServiceState.Starting)]
+    [InlineData("\tstate = xpcproxy\n", ServiceState.Starting)]
     internal void Launchd_state_is_read(string text, ServiceState expected) => Assert.Equal(expected, LaunchAgent.ParseState(text));
 
     [Fact]

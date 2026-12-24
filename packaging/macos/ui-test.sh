@@ -100,6 +100,18 @@ shot update-alert 0
 ui "$win" press "OK"
 await "the alert did not close" '[ "$(ui "$win" windows)" = 1 ]'
 
+echo "== uninstall question"
+ui "$win" press "About"
+see "Check for Updates…"
+shot live-about 0
+ui "$win" press "Uninstall…"
+see "Your settings and logs are kept"
+shot uninstall-question 0
+ui "$win" press "Cancel"
+await "the question did not close" '[ "$(ui "$win" windows)" = 1 ]'
+[ -x "$exe" ] || fail "Cancel uninstalled the app"
+ui "$win" press "Overview"
+
 echo "== close, reopen, stop and start"
 ui "$win" key w
 await "Command-W did not close the window" '[ "$(ui "$win" windows)" = 0 ]'
@@ -129,6 +141,8 @@ see "Stable"
 shot scale-live
 ui "$win" icon
 shot scale-menu
+"$work/ui" "$win" icon-menu | tee "$work/icon-menu"
+grep -q "no page connected" "$work/icon-menu" && grep -q "Scale: 12.40 lb" "$work/icon-menu" || fail "the menu bar menu shows the wrong status"
 osascript -e 'tell application "System Events" to key code 53'
 ui "$win" key q
 await "Command-Q did not quit the second window" '! kill -0 "$live" 2>/dev/null'

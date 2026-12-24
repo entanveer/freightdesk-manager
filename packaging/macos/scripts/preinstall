@@ -5,6 +5,11 @@ for job in agent window; do
   /bin/launchctl bootout "gui/$uid/online.freightdesk.manager.$job" 2>/dev/null
 done
 /usr/bin/pkill -x FreightDeskManager
+for _ in 1 2 3 4 5 6 7 8 9 10; do # its files go next, so let it finish
+  /usr/bin/pgrep -x FreightDeskManager >/dev/null || break
+  sleep 0.5
+done
+/usr/bin/pkill -KILL -x FreightDeskManager
 /usr/bin/pkill -x FreightDeskOnline
 /usr/bin/pkill -x freightdesk_printing
 [ -L /Applications/FreightDeskOnline.app ] && /bin/rm -f /Applications/FreightDeskOnline.app

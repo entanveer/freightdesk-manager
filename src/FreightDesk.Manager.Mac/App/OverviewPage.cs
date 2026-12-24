@@ -46,6 +46,7 @@ internal sealed class OverviewPage : UserControl
                 ? ("Needs Attention", s.HealthProblem ?? $"Port {AppInfo.Port} is not open yet. See Logs.")
                 : s.Service switch
                 {
+                    ServiceState.Starting => ("Starting…", "Right after installing, this can take half a minute."),
                     ServiceState.Stopped => ("Stopped", "FreightDesk Online cannot print until the background service runs."),
                     ServiceState.NotInstalled => ("Not Installed", "Install FreightDesk Manager again to repair the background service."),
                     _ => ("Checking…", "Asking the background service."),

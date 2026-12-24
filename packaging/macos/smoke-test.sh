@@ -25,7 +25,10 @@ sudo installer -pkg "$pkg" -target /
 [ "$(lipo -archs "$exe")" = "$(uname -m)" ] || fail "installed the wrong build: $(lipo -archs "$exe")"
 codesign --verify --deep --strict "$app" || fail "the signature is broken after installing"
 
+began=$SECONDS
+echo "launchd right after installing: $(launchctl print "$agent" | grep -m1 'state =' | xargs), $(ps -axo comm= | grep -E 'xpcproxy|FreightDeskManager' | sort | uniq -c | xargs)"
 wait_for "the background part did not start" running
+echo "the background part started after $((SECONDS - began)) s"
 wait_for "the window did not start" 'pgrep -f "FreightDeskManager --background|FreightDeskManager$" >/dev/null'
 wait_for "nothing answers on port 24444" 'curl -fs http://localhost:24444/health'
 echo
@@ -57,7 +60,7 @@ sudo installer -pkg "$pkg" -target /
 wait_for "the app does not run after installing over itself" 'running && curl -fs http://localhost:24444/health >/dev/null'
 if grep -hE -A3 "\[(FTL|ERR)\]" "$HOME/Library/Application Support/FreightDesk/"*/logs/*.log; then fail "the logs contain errors"; fi
 
-kill $second $scale
+kill $second $scale 2>/dev/null || true
 sudo bash "$app/Contents/Resources/uninstall.sh"
 sleep 2
 [ ! -e "$app" ] && ! ls /Library/LaunchAgents/online.freightdesk.* 2>/dev/null || fail "uninstall left files"

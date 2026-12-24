@@ -213,6 +213,7 @@ internal sealed class ManagerApp : Application
 
     private void Apply(StatusSnapshot s, string? defaultPrinter)
     {
+        if (s.Health is { } h && _window.Scales.Reading) s = s with { Health = h with { Connections = Math.Max(0, h.Connections - 1) } }; // not counting this app
         var previous = _last;
         _last = s;
         if (previous is not null && previous.Service != s.Service) TrayLog.Info($"Service {StatusText.Service(previous.Service)} -> {StatusText.Service(s.Service)}");

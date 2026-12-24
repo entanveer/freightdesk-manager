@@ -33,7 +33,13 @@ internal static partial class LaunchAgent
     internal static ServiceState ParseState(string text)
     {
         var line = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("state = ", StringComparison.Ordinal));
-        return line switch { "state = running" => ServiceState.Running, null => ServiceState.Unknown, _ => ServiceState.Stopped };
+        return line switch
+        {
+            "state = running" => ServiceState.Running,
+            "state = spawn scheduled" or "state = xpcproxy" => ServiceState.Starting, // macOS checks a newly installed program first
+            null => ServiceState.Unknown,
+            _ => ServiceState.Stopped,
+        };
     }
 
     public static void Start()

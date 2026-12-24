@@ -196,7 +196,6 @@ internal sealed class MainWindow : Window
 
     public void Apply(StatusSnapshot s, string? defaultPrinter)
     {
-        if (s.Health is { } h && _scales.Reading) s = s with { Health = h with { Connections = Math.Max(0, h.Connections - 1) } }; // not counting this window
         var kind = StatusText.Health(s);
         _dot.With(Shape.FillProperty, Ui.DotColor(kind));
         _state.Text = kind == PillKind.Good ? "Running" : s.Service == ServiceState.Running ? "Needs Attention" : StatusText.Service(s.Service);

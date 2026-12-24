@@ -48,6 +48,19 @@ internal static class Desktop
 
     public static long WindowNumber(Window w) => OperatingSystem.IsMacOS() ? ObjC.Send(Native(w), "windowNumber") : 0;
 
+    /// <summary>Our own copy for alerts: asking macOS for the app's icon can take very long when its icon service is stuck.</summary>
+    private static readonly Lazy<nint> Icon = new(() =>
+    {
+        using var stream = typeof(Desktop).Assembly.GetManifestResourceStream("icon.png")!;
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        unsafe
+        {
+            fixed (byte* start = bytes)
+                return ObjC.Send(ObjC.Send(ObjC.Class("NSImage"), "alloc"), "initWithData:", ObjC.Send(ObjC.Class("NSData"), "dataWithBytes:length:", (nint)start, bytes.Length));
+        }
+    });
+
     /// <summary>A standard Mac alert. Returns the index of the chosen button; the first one is the default.</summary>
     public static int Alert(string heading, string text, bool warning, params string[] buttons)
     {
@@ -55,6 +68,7 @@ internal static class Desktop
         ObjC.Send(alert, "setMessageText:", ObjC.Text(heading));
         ObjC.Send(alert, "setInformativeText:", ObjC.Text(text));
         ObjC.Send(alert, "setAlertStyle:", warning ? 0 : 1);
+        ObjC.Send(alert, "setIcon:", Icon.Value);
         foreach (var b in buttons) ObjC.Send(alert, "addButtonWithTitle:", ObjC.Text(b));
         BringToFront();
         var answer = ObjC.Send(alert, "runModal");

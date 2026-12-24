@@ -1,5 +1,5 @@
 // Test helper of ui-test.sh: reads a window the way VoiceOver does, and clicks with the real mouse pointer.
-// ui <pid> windows | texts | press <name> | menus | menu <menu> <item> | icon
+// ui <pid> windows | texts | press <name> | menus | menu <menu> <item> | icon | icon-menu
 import AppKit
 import ApplicationServices
 
@@ -89,6 +89,9 @@ case "menu":
 case "icon":
     guard let bar = get(app, "AXExtrasMenuBar"), let icon = list(bar as! AXUIElement, "AXChildren").first else { stop("no menu bar icon") }
     click(icon)
+case "icon-menu":
+    guard let bar = get(app, "AXExtrasMenuBar"), let icon = list(bar as! AXUIElement, "AXChildren").first else { stop("no menu bar icon") }
+    list(icon, "AXChildren").flatMap { list($0, "AXChildren") }.map { text($0, "AXTitle") }.forEach { print($0) }
 default:
     stop("unknown: \(what)")
 }
